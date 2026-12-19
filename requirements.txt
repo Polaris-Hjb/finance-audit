@@ -1,0 +1,12 @@
+# 阶段 1 最小依赖集合，后续阶段按需追加并固定版本
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.0
+SQLAlchemy==2.0.36
+alembic==1.14.0
+PyMySQL==1.1.1
+cryptography==44.0.0
+httpx==0.28.1
+pytest==8.3.4
+streamlit==1.41.1

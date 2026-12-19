@@ -1,0 +1,21 @@
+"""FastAPI 应用入口。"""
+
+from fastapi import FastAPI
+
+from app.api.health import router as health_router
+from app.core.logging import setup_logging
+
+
+def create_app() -> FastAPI:
+    """创建并配置 FastAPI 应用实例。"""
+    setup_logging()
+    app = FastAPI(
+        title="企业财务单据智能审核与制度问答系统",
+        description="财务单据解析、结构化抽取、规则审核、人工复核与制度问答",
+        version="0.1.0",
+    )
+    app.include_router(health_router)
+    return app
+
+
+app = create_app()
