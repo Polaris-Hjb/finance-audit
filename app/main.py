@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from app.api.documents import router as documents_router
 from app.api.health import router as health_router
+from app.api.rules import router as rules_router
 from app.core.logging import setup_logging
 
 
@@ -13,10 +14,11 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="企业财务单据智能审核与制度问答系统",
         description="财务单据解析、结构化抽取、规则审核、人工复核与制度问答",
-        version="0.2.0",
+        version="0.4.0",
     )
     app.include_router(health_router)
     app.include_router(documents_router)
+    app.include_router(rules_router)
     return app
 
 

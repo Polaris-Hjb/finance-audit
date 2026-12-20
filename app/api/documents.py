@@ -1,4 +1,4 @@
-"""单据上传、查询与结构化抽取接口。"""
+"""单据上传、查询、结构化抽取与规则审核接口。"""
 
 from __future__ import annotations
 
@@ -9,7 +9,15 @@ from app.core.config import Settings, get_settings
 from app.core.llm import LLMClient, get_llm_client
 from app.db.session import get_db
 from app.models.document import Document
+from app.models.rule import AuditResult
+from app.schemas.audit import AuditResultRead
 from app.schemas.document import DocumentRead
+from app.services.audit import (
+    AuditNotReadyError,
+    UnsupportedAuditDocTypeError,
+    audit_document as run_audit,
+    get_latest_audit_result,
+)
 from app.services.document_service import create_document
 from app.services.extraction import (
     ExtractionError,
@@ -67,6 +75,32 @@ def extract_document_fields(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except ExtractionError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+
+@router.post("/{document_id}/audit", response_model=AuditResultRead, summary="对单据执行规则审核")
+def audit_document_endpoint(document_id: str, db: Session = Depends(get_db)) -> AuditResult:
+    """按数据库中的规则配置审核已抽取单据，返回审核结论与逐条规则结果。"""
+    document = db.get(Document, document_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="单据不存在")
+    try:
+        return run_audit(db, document)
+    except UnsupportedAuditDocTypeError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except AuditNotReadyError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+
+@router.get("/{document_id}/audit", response_model=AuditResultRead, summary="查询单据最新审核结果")
+def get_audit_result_endpoint(document_id: str, db: Session = Depends(get_db)) -> AuditResult:
+    """返回单据最近一次审核结果，未审核过返回 404。"""
+    document = db.get(Document, document_id)
+    if document is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="单据不存在")
+    result = get_latest_audit_result(db, document_id)
+    if result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="该单据尚无审核结果")
+    return result
 
 
 @router.get("/{document_id}", response_model=DocumentRead, summary="查询单据及解析、抽取结果")
