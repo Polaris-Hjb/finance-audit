@@ -2,7 +2,7 @@
 
 面向企业财务共享中心场景的求职作品集项目：对发票、报销单、合同/付款申请进行解析、LLM 结构化抽取、规则审核、人工复核，并提供带引用的财务制度 RAG 问答与基础数据看板。
 
-> 当前进度：阶段 1（环境与项目骨架）。仅包含健康检查与基础配置，业务功能将在后续阶段逐步实现。
+> 当前进度：阶段 2（文档解析层）。支持 PDF、DOCX、XLSX 单据上传与解析，后续阶段将接入 LLM 抽取、规则审核与制度问答。
 
 ## 功能范围
 
@@ -43,10 +43,16 @@ Copy-Item .env.example .env
 # 3. 环境自检
 .\.venv\Scripts\python.exe scripts/check_env.py
 
-# 4. 启动后端
+# 4. 初始化/升级数据库（SQLite 开发库）
+.\.venv\Scripts\python.exe -m alembic upgrade head
+
+# 5. 生成合成样例单据到 data/samples（可选）
+.\.venv\Scripts\python.exe scripts/generate_samples.py
+
+# 6. 启动后端
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 
-# 5. 另开终端启动页面
+# 7. 另开终端启动页面
 .\.venv\Scripts\python.exe -m streamlit run ui/app.py --server.port 8501
 ```
 
@@ -62,22 +68,40 @@ Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
+## 阶段 2 文档解析接口
+
+- `POST /api/v1/documents/upload`：multipart 上传，字段 `file` 必填（`.pdf` / `.docx` / `.xlsx`，默认上限 10 MB），可选表单字段 `doc_type`（`invoice` / `expense_report` / `contract_payment` / `unknown`；不传时按文件名关键词推断）
+- `GET /api/v1/documents/{document_id}`：查询单据及解析结果
+- 解析成功状态为 `parsed`；扫描件 PDF 等无有效文本的文件会保留记录并标记为 `parse_failed`
+
+使用 Docker Compose 验证 MySQL 8 方言（先启动 Docker Desktop）：
+
+```powershell
+docker compose up -d mysql
+# 仅对当前终端临时切换数据库，不修改 .env
+$env:DATABASE_URL="mysql+pymysql://finance_app:change_me_local_only@127.0.0.1:3306/finance_audit?charset=utf8mb4"
+.\.venv\Scripts\python.exe -m alembic upgrade head
+```
+
+验证完成后关闭或重开终端即可恢复 `.env` 中的 SQLite 配置；不需要 MySQL 时执行 `docker compose down`（数据卷保留，加 `-v` 会删除数据）。
+
 ## 目录结构
 
 ```text
 finance-audit/
 ├── app/
 │   ├── main.py            # FastAPI 应用入口
-│   ├── api/               # 路由
+│   ├── api/               # 路由（健康检查、单据上传与查询）
 │   ├── core/              # 配置、日志、LLM 客户端封装
 │   ├── db/                # SQLAlchemy 引擎与会话
-│   ├── models/            # ORM 模型（阶段 2 起）
+│   ├── models/            # ORM 模型（Document）
 │   ├── schemas/           # Pydantic 模型
-│   ├── services/          # 业务服务
+│   ├── services/          # 业务服务（文件存储、文档解析、单据入库）
 │   ├── rules/             # 规则引擎
 │   ├── rag/               # 制度问答
 │   ├── workflow/          # 审核状态机
 │   └── prompts/           # 提示词模板
+├── migrations/            # Alembic 迁移脚本
 ├── ui/                    # Streamlit 页面
 ├── data/
 │   ├── samples/           # 合成样例单据
@@ -85,7 +109,8 @@ finance-audit/
 │   └── eval/              # 标注与评测数据
 ├── scripts/               # 环境检查、样例生成、评测脚本
 ├── tests/                 # pytest 测试
-├── docker-compose.yml     # 阶段 9 添加
+├── docker-compose.yml     # MySQL 8（阶段 9 扩展为全栈编排）
+├── alembic.ini
 ├── requirements.txt
 ├── .env.example
 └── README.md
@@ -101,7 +126,7 @@ finance-audit/
 
 - [x] 阶段 0 需求与设计定稿
 - [x] 阶段 1 环境与项目骨架
-- [ ] 阶段 2 文档解析层
+- [x] 阶段 2 文档解析层
 - [ ] 阶段 3 LLM 结构化抽取
 - [ ] 阶段 4 规则审核引擎
 - [ ] 阶段 5 制度 RAG 问答

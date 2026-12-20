@@ -10,3 +10,12 @@ cryptography==44.0.0
 httpx==0.28.1
 pytest==8.3.4
 streamlit==1.41.1
+
+# 阶段 2 文档解析
+python-multipart==0.0.37
+# pdfplumber 0.11.5+ 需要 Pillow>=12，与 streamlit 1.41.1 的 Pillow<12 冲突，固定 0.11.4
+pdfplumber==0.11.4
+PyMuPDF==1.24.14
+python-docx==1.2.0
+openpyxl==3.1.5
+pandas==2.3.3

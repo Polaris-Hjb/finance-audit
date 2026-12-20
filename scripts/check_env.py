@@ -20,6 +20,13 @@ REQUIRED_PACKAGES = [
     ("httpx", "httpx"),
     ("pytest", "pytest"),
     ("streamlit", "streamlit"),
+    # 阶段 2 文档解析依赖
+    ("pdfplumber", "pdfplumber"),
+    ("fitz", "PyMuPDF"),
+    ("docx", "python-docx"),
+    ("openpyxl", "openpyxl"),
+    ("pandas", "pandas"),
+    ("multipart", "python-multipart"),
 ]
 
 

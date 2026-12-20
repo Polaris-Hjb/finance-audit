@@ -1,1 +1,5 @@
-"""ORM 模型包（阶段 2 起添加数据表模型）。"""
+"""ORM 模型包。"""
+
+from app.models.document import DOCUMENT_STATUSES, DOC_TYPES, Document
+
+__all__ = ["DOC_TYPES", "DOCUMENT_STATUSES", "Document"]
