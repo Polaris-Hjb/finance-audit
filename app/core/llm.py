@@ -76,6 +76,9 @@ class MockLLMClient:
                 "field_confidence": {},
                 "missing_fields": [],
                 "notes": ["Mock LLM 响应，未执行真实模型抽取"],
+                "answer": "Mock 模式未接入真实模型，无法生成制度问答回答。",
+                "cited_chunk_ids": [],
+                "insufficient_evidence": True,
             }
         else:
             payload = {

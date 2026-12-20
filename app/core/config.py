@@ -40,7 +40,19 @@ class Settings(BaseSettings):
     max_upload_mb: int = 10
 
     embedding_model: str = "BAAI/bge-small-zh-v1.5"
+    embedding_cache_dir: str = "./data/models"
     chroma_persist_dir: str = "./data/chroma"
+    policies_dir: str = "./data/policies"
+    rag_top_k: int = 4
+    rag_min_score: float = 0.35
+
+
+def resolve_project_path(value: str) -> Path:
+    """将相对路径解析到项目根目录下的绝对路径。"""
+    path = Path(value)
+    if not path.is_absolute():
+        path = BASE_DIR / path
+    return path.resolve()
 
 
 @lru_cache

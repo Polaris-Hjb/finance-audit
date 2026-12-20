@@ -27,6 +27,9 @@ REQUIRED_PACKAGES = [
     ("openpyxl", "openpyxl"),
     ("pandas", "pandas"),
     ("multipart", "python-multipart"),
+    # 阶段 5 制度 RAG 依赖
+    ("fastembed", "fastembed"),
+    ("chromadb", "chromadb"),
 ]
 
 

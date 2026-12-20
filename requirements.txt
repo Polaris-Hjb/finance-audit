@@ -19,3 +19,10 @@ PyMuPDF==1.24.14
 python-docx==1.2.0
 openpyxl==3.1.5
 pandas==2.3.3
+
+# 阶段 5 制度 RAG
+# fastembed 0.10.0 提供本地 ONNX 嵌入；chromadb 0.5.23 兼容 pydantic 2.10.4 与 protobuf 5.x
+fastembed==0.10.0
+chromadb==0.5.23
+# chromadb 0.5.23 的遥测调用与 posthog 8.x 不兼容，固定兼容版本
+posthog==3.7.0

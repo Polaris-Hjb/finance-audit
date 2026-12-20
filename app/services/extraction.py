@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import json
-from json import JSONDecodeError
 from typing import Any
 
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from app.core.json_utils import parse_json_object, strip_code_fence  # noqa: F401  re-export 供测试与调用方使用
 from app.core.llm import LLMClient, LLMError, LLMMessage
 from app.models.document import Document
 from app.prompts.extraction import build_extraction_messages, build_repair_message
@@ -28,37 +27,6 @@ class ExtractionNotReadyError(ExtractionError):
 
 class UnsupportedDocTypeError(ExtractionError):
     """单据类型不支持字段抽取。"""
-
-
-def strip_code_fence(content: str) -> str:
-    """去掉模型可能附带的 Markdown 代码块标记。"""
-    text = content.strip()
-    if text.startswith("```"):
-        lines = text.splitlines()
-        if lines and lines[0].startswith("```"):
-            lines = lines[1:]
-        if lines and lines[-1].strip() == "```":
-            lines = lines[:-1]
-        text = "\n".join(lines).strip()
-    return text
-
-
-def parse_json_object(content: str) -> dict[str, Any]:
-    """从模型输出中解析 JSON 对象，兼容代码块或前后多余文字。"""
-    text = strip_code_fence(content)
-    try:
-        payload = json.loads(text)
-    except JSONDecodeError:
-        start, end = text.find("{"), text.rfind("}")
-        if start == -1 or end <= start:
-            raise ValueError("LLM 输出不是合法的 JSON 对象") from None
-        try:
-            payload = json.loads(text[start : end + 1])
-        except JSONDecodeError as exc:
-            raise ValueError(f"LLM 输出不是合法的 JSON：{exc.msg}") from exc
-    if not isinstance(payload, dict):
-        raise ValueError("LLM 输出必须是 JSON 对象")
-    return payload
 
 
 def _mark_failed(

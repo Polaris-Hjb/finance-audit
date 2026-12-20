@@ -2,7 +2,7 @@
 
 面向企业财务共享中心场景的求职作品集项目：对发票、报销单、合同/付款申请进行解析、LLM 结构化抽取、规则审核、人工复核，并提供带引用的财务制度 RAG 问答与基础数据看板。
 
-> 当前进度：阶段 4（规则审核引擎）。支持单据上传解析、DeepSeek 字段抽取与配置化规则审核，后续阶段将接入制度问答、工作流与页面看板。
+> 当前进度：阶段 5（制度 RAG 问答）。已支持单据上传解析、DeepSeek 字段抽取、配置化规则审核与带引用的财务制度问答，后续阶段将接入工作流与页面看板。
 
 ## 功能范围
 
@@ -17,10 +17,11 @@
 - 后端：Python 3.11、FastAPI、Uvicorn、Pydantic v2、SQLAlchemy 2.0、Alembic
 - 前端：Streamlit
 - 数据库：本地开发使用 SQLite；目标部署为 MySQL 8（Docker Compose）
-- 向量库：Chroma（嵌入式持久化）
+- 向量库：Chroma（嵌入式持久化），展示层封装在 `app/rag/`
+- 嵌入模型：fastembed 本地 ONNX 运行 `BAAI/bge-small-zh-v1.5`，模型缓存到 `data/models`
 - LLM：OpenAI 兼容协议（支持 DeepSeek 等），统一封装在 `app/core/llm.py`；默认 Mock，可在 `.env` 切换真实模型
 - 文档解析：pdfplumber、PyMuPDF、python-docx、openpyxl、pandas
-- 编排：LangChain 用于 RAG 链路，LangGraph 用于审核状态机
+- 编排：RAG 问答自研封装（Chroma 检索 + 本地嵌入 + LLM 引用回答）；LangGraph 用于审核状态机（阶段 6）
 - 测试：pytest、httpx
 
 ## 环境要求
@@ -49,10 +50,14 @@ Copy-Item .env.example .env
 # 5. 生成合成样例单据到 data/samples（可选）
 .\.venv\Scripts\python.exe scripts/generate_samples.py
 
-# 6. 启动后端
+# 6. 构建制度向量索引（首次会把 bge-small-zh-v1.5 下载到 data/models，约 90 MB）
+# 若本机无法访问 HuggingFace，可先执行：$env:HF_ENDPOINT="https://hf-mirror.com"
+.\.venv\Scripts\python.exe scripts/build_policy_index.py
+
+# 7. 启动后端
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 
-# 7. 另开终端启动页面
+# 8. 另开终端启动页面
 .\.venv\Scripts\python.exe -m streamlit run ui/app.py --server.port 8501
 ```
 
@@ -125,29 +130,43 @@ LLM_MODEL=deepseek-chat
 | R09 | 供应商黑名单检查 | 发票、合同/付款申请 | error | 销售方或合同乙方命中黑名单 |
 | R10 | 合同付款控制 | 合同/付款申请 | error | 本次付款、已付款或累计付款超过合同金额 |
 
+## 阶段 5 制度 RAG 问答接口
+
+- `POST /api/v1/rag/ask`：请求体 `{"question": "...", "top_k": 4}`；返回 `answer`、`refused`、`citations`（制度标题、章节、文件、片段序号、相似度得分、摘要）及模型/Token/耗时元数据
+- `POST /api/v1/rag/reindex`：重新读取 `data/policies/*.md` 并重建 Chroma 集合；也可执行 `.\.venv\Scripts\python.exe scripts/build_policy_index.py`
+- 向量库为空时首次问答会自动建库；制度目录为空返回 409，LLM 调用或输出校验失败返回 502
+- 切分规则：按 Markdown 标题层级拆分章节，再按段落/句子切分为约 350 字片段，片段文本附带《制度标题》与章节路径
+- 嵌入与检索：`BAAI/bge-small-zh-v1.5` 本地 ONNX 嵌入，Chroma 使用余弦距离，相似度 `score = 1 - cosine_distance`
+- 两层拒答：检索最高相似度低于 `RAG_MIN_SCORE`（默认 0.35）时直接拒答且不调用 LLM；检索命中但 LLM 判定 `insufficient_evidence=true` 或没有有效引用编号时同样返回 `refused=true` 与标准拒答文案
+- 可用环境变量：`POLICIES_DIR`、`EMBEDDING_CACHE_DIR`、`CHROMA_PERSIST_DIR`、`RAG_TOP_K`、`RAG_MIN_SCORE`
+
+合成制度文档位于 `data/policies/`，共 7 份：差旅费、业务招待费、费用报销、发票管理、采购合同与付款、供应商管理与黑名单、财务审批权限。
+
 ## 目录结构
 
 ```text
 finance-audit/
 ├── app/
 │   ├── main.py            # FastAPI 应用入口
-│   ├── api/               # 路由（健康检查、单据上传查询抽取审核、规则配置）
-│   ├── core/              # 配置、日志、LLM 客户端封装（Mock / OpenAI 兼容）
+│   ├── api/               # 路由（健康检查、单据上传查询抽取审核、规则配置、RAG 问答）
+│   ├── core/              # 配置、日志、LLM 客户端封装（Mock / OpenAI 兼容）、JSON 解析工具
 │   ├── db/                # SQLAlchemy 引擎与会话
 │   ├── models/            # ORM 模型（Document、AuditRule、AuditResult）
-│   ├── schemas/           # Pydantic 模型（单据、抽取字段、审核结果与规则配置）
+│   ├── schemas/           # Pydantic 模型（单据、抽取字段、审核结果、规则配置、RAG 问答）
 │   ├── services/          # 业务服务（文件存储、解析、单据入库、LLM 抽取、审核）
 │   ├── rules/             # 规则引擎（默认配置、10 条规则检查、中文大写金额解析）
-│   ├── rag/               # 制度问答（阶段 5）
+│   ├── rag/               # 制度问答（切分、本地嵌入、Chroma 向量库、问答服务）
 │   ├── workflow/          # 审核状态机（阶段 6）
-│   └── prompts/           # 提示词模板（结构化抽取等）
+│   └── prompts/           # 提示词模板（结构化抽取、制度问答）
 ├── migrations/            # Alembic 迁移脚本
 ├── ui/                    # Streamlit 页面
 ├── data/
 │   ├── samples/           # 合成样例单据
-│   ├── policies/          # 合成财务制度
+│   ├── policies/          # 合成财务制度 Markdown 文档
+│   ├── models/            # 嵌入模型缓存（被忽略）
+│   ├── chroma/            # Chroma 向量库（被忽略）
 │   └── eval/              # 标注与评测数据
-├── scripts/               # 环境检查、样例生成、评测脚本
+├── scripts/               # 环境检查、样例生成、制度索引构建、评测脚本
 ├── tests/                 # pytest 测试
 ├── docker-compose.yml     # MySQL 8（阶段 9 扩展为全栈编排）
 ├── alembic.ini
@@ -169,7 +188,7 @@ finance-audit/
 - [x] 阶段 2 文档解析层
 - [x] 阶段 3 LLM 结构化抽取
 - [x] 阶段 4 规则审核引擎
-- [ ] 阶段 5 制度 RAG 问答
+- [x] 阶段 5 制度 RAG 问答
 - [ ] 阶段 6 工作流与人工复核
 - [ ] 阶段 7 Streamlit 页面与看板
 - [ ] 阶段 8 评测与优化
