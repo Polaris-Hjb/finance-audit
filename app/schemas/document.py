@@ -27,5 +27,7 @@ class DocumentRead(BaseModel):
     extraction_confidence: float | None = None
     extraction_error: str | None = None
     extraction_meta: dict[str, Any] | None = None
+    workflow_status: str = "uploaded"
+    archived_at: datetime | None = None
     created_at: datetime
     updated_at: datetime

@@ -14,6 +14,16 @@ from app.db.base import Base
 DOC_TYPES = ("invoice", "expense_report", "contract_payment", "unknown")
 DOCUMENT_STATUSES = ("uploaded", "parsed", "parse_failed")
 EXTRACTION_STATUSES = ("succeeded", "failed")
+WORKFLOW_STATUSES = (
+    "uploaded",
+    "parse_failed",
+    "parsed",
+    "extraction_failed",
+    "extracted",
+    "pending_review",
+    "archived",
+    "rejected",
+)
 
 
 def utcnow() -> datetime:
@@ -41,6 +51,10 @@ class Document(Base):
     extraction_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     extraction_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     extraction_meta: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    workflow_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="uploaded", server_default="uploaded", index=True
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow

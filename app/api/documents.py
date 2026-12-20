@@ -31,6 +31,13 @@ from app.services.storage import (
     StorageError,
     UnsupportedFileTypeError,
 )
+from app.workflow.service import (
+    WorkflowConflictError,
+    apply_audit_decision,
+    ensure_extraction_allowed,
+    record_extraction_result,
+    record_upload_result,
+)
 
 router = APIRouter(prefix="/api/v1/documents", tags=["documents"])
 
@@ -44,7 +51,7 @@ def upload_document(
 ) -> Document:
     """保存上传文件并尝试解析，解析失败的记录状态为 parse_failed。"""
     try:
-        return create_document(db, file, settings, doc_type=doc_type)
+        document = create_document(db, file, settings, doc_type=doc_type)
     except UnsupportedFileTypeError as exc:
         raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=str(exc)) from exc
     except FileTooLargeError as exc:
@@ -55,6 +62,8 @@ def upload_document(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except StorageError as exc:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+    record_upload_result(db, document)
+    return document
 
 
 @router.post("/{document_id}/extract", response_model=DocumentRead, summary="使用 LLM 抽取单据字段")
@@ -68,27 +77,42 @@ def extract_document_fields(
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="单据不存在")
     try:
-        return extract_document(db, document, llm)
+        ensure_extraction_allowed(document)
+    except WorkflowConflictError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+    try:
+        document = extract_document(db, document, llm)
     except UnsupportedDocTypeError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except ExtractionNotReadyError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except ExtractionError as exc:
+        db.refresh(document)
+        if document.extraction_status == "failed":
+            try:
+                record_extraction_result(db, document)
+            except WorkflowConflictError:
+                pass
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+    record_extraction_result(db, document)
+    return document
 
 
 @router.post("/{document_id}/audit", response_model=AuditResultRead, summary="对单据执行规则审核")
 def audit_document_endpoint(document_id: str, db: Session = Depends(get_db)) -> AuditResult:
-    """按数据库中的规则配置审核已抽取单据，返回审核结论与逐条规则结果。"""
+    """按数据库中的规则配置审核已抽取单据，同步更新工作流状态并创建复核任务。"""
     document = db.get(Document, document_id)
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="单据不存在")
     try:
-        return run_audit(db, document)
+        result = run_audit(db, document)
     except UnsupportedAuditDocTypeError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except AuditNotReadyError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    apply_audit_decision(db, document, result)
+    return result
 
 
 @router.get("/{document_id}/audit", response_model=AuditResultRead, summary="查询单据最新审核结果")

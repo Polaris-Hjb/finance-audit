@@ -2,7 +2,7 @@
 
 面向企业财务共享中心场景的求职作品集项目：对发票、报销单、合同/付款申请进行解析、LLM 结构化抽取、规则审核、人工复核，并提供带引用的财务制度 RAG 问答与基础数据看板。
 
-> 当前进度：阶段 5（制度 RAG 问答）。已支持单据上传解析、DeepSeek 字段抽取、配置化规则审核与带引用的财务制度问答，后续阶段将接入工作流与页面看板。
+> 当前进度：阶段 6（工作流与人工复核）。已支持单据上传解析、DeepSeek 字段抽取、配置化规则审核、制度 RAG 问答，以及基于 LangGraph 的自动审核工作流与人工复核。
 
 ## 功能范围
 
@@ -21,7 +21,7 @@
 - 嵌入模型：fastembed 本地 ONNX 运行 `BAAI/bge-small-zh-v1.5`，模型缓存到 `data/models`
 - LLM：OpenAI 兼容协议（支持 DeepSeek 等），统一封装在 `app/core/llm.py`；默认 Mock，可在 `.env` 切换真实模型
 - 文档解析：pdfplumber、PyMuPDF、python-docx、openpyxl、pandas
-- 编排：RAG 问答自研封装（Chroma 检索 + 本地嵌入 + LLM 引用回答）；LangGraph 用于审核状态机（阶段 6）
+- 编排：RAG 问答自研封装（Chroma 检索 + 本地嵌入 + LLM 引用回答）；LangGraph 用于单据审核工作流状态机
 - 测试：pytest、httpx
 
 ## 环境要求
@@ -142,21 +142,37 @@ LLM_MODEL=deepseek-chat
 
 合成制度文档位于 `data/policies/`，共 7 份：差旅费、业务招待费、费用报销、发票管理、采购合同与付款、供应商管理与黑名单、财务审批权限。
 
+## 阶段 6 工作流与人工复核接口
+
+工作流主链路：`uploaded → parsed → extracted → archived / pending_review / rejected`；人工复核后 `pending_review → archived（通过）/ rejected（驳回）`。解析或抽取失败分别停在 `parse_failed`、`extraction_failed`，其中抽取失败可重新发起工作流。状态转换与操作日志集中在 `app/workflow/service.py`，自动流程由 LangGraph 编排。
+
+- `POST /api/v1/documents/{document_id}/workflow/run`：一次执行“抽取 → 规则审核 → 分流”；自动通过直接归档，转人工创建待复核任务，驳回终止。抽取失败返回 200 且 `workflow_status=extraction_failed`；解析失败、未知单据类型、已待复核或已终态的单据返回 400/409
+- `GET /api/v1/documents/{document_id}/workflow`：查询当前 `workflow_status`、`archived_at`、最新复核任务与完整操作日志时间线
+- `GET /api/v1/reviews/tasks?status=pending&limit=20&offset=0`：查询人工复核任务，默认返回待复核任务，可按 `pending`/`approved`/`rejected`/`cancelled` 筛选
+- `GET /api/v1/reviews/tasks/{task_id}`：任务详情，包含单据摘要、审核结论与逐条规则结果
+- `POST /api/v1/reviews/tasks/{task_id}/decision`：请求体 `{"action":"approve"|"reject","reviewer":"张三","comment":"..."}`；`approve` 复核通过并归档，`reject` 复核驳回且必须填写意见；非待处理任务返回 409
+
+补充约定：
+
+- 上传、抽取、审核单步接口同样维护 `workflow_status` 与操作日志，与工作流编排保持一致
+- 重新审核产生新结论时，旧的待复核任务会标记为 `cancelled` 并记录日志，再按新结论归档/驳回或创建新任务
+- 操作日志动作包括 `upload`、`parse_succeeded`、`parse_failed`、`extract_succeeded`、`extract_failed`、`auto_approved`、`manual_review_requested`、`review_task_created`、`manual_approved`、`manual_rejected`、`review_task_cancelled`
+
 ## 目录结构
 
 ```text
 finance-audit/
 ├── app/
 │   ├── main.py            # FastAPI 应用入口
-│   ├── api/               # 路由（健康检查、单据上传查询抽取审核、规则配置、RAG 问答）
+│   ├── api/               # 路由（健康检查、单据上传查询抽取审核、规则配置、RAG 问答、工作流与复核）
 │   ├── core/              # 配置、日志、LLM 客户端封装（Mock / OpenAI 兼容）、JSON 解析工具
 │   ├── db/                # SQLAlchemy 引擎与会话
-│   ├── models/            # ORM 模型（Document、AuditRule、AuditResult）
-│   ├── schemas/           # Pydantic 模型（单据、抽取字段、审核结果、规则配置、RAG 问答）
+│   ├── models/            # ORM 模型（Document、AuditRule、AuditResult、ManualReviewTask、WorkflowLog）
+│   ├── schemas/           # Pydantic 模型（单据、抽取字段、审核结果、规则配置、RAG 问答、工作流与复核）
 │   ├── services/          # 业务服务（文件存储、解析、单据入库、LLM 抽取、审核）
 │   ├── rules/             # 规则引擎（默认配置、10 条规则检查、中文大写金额解析）
 │   ├── rag/               # 制度问答（切分、本地嵌入、Chroma 向量库、问答服务）
-│   ├── workflow/          # 审核状态机（阶段 6）
+│   ├── workflow/          # LangGraph 审核工作流、状态转换、操作日志与人工复核服务
 │   └── prompts/           # 提示词模板（结构化抽取、制度问答）
 ├── migrations/            # Alembic 迁移脚本
 ├── ui/                    # Streamlit 页面
@@ -189,7 +205,7 @@ finance-audit/
 - [x] 阶段 3 LLM 结构化抽取
 - [x] 阶段 4 规则审核引擎
 - [x] 阶段 5 制度 RAG 问答
-- [ ] 阶段 6 工作流与人工复核
+- [x] 阶段 6 工作流与人工复核
 - [ ] 阶段 7 Streamlit 页面与看板
 - [ ] 阶段 8 评测与优化
 - [ ] 阶段 9 部署与文档

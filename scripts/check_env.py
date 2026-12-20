@@ -30,6 +30,8 @@ REQUIRED_PACKAGES = [
     # 阶段 5 制度 RAG 依赖
     ("fastembed", "fastembed"),
     ("chromadb", "chromadb"),
+    # 阶段 6 工作流依赖
+    ("langgraph", "langgraph"),
 ]
 
 
