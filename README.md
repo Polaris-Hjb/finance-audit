@@ -2,7 +2,7 @@
 
 面向企业财务共享中心场景的求职作品集项目：对发票、报销单、合同/付款申请进行解析、LLM 结构化抽取、规则审核、人工复核，并提供带引用的财务制度 RAG 问答与基础数据看板。
 
-> 当前进度：阶段 2（文档解析层）。支持 PDF、DOCX、XLSX 单据上传与解析，后续阶段将接入 LLM 抽取、规则审核与制度问答。
+> 当前进度：阶段 3（LLM 结构化抽取）。支持 PDF、DOCX、XLSX 单据上传解析与 DeepSeek 字段抽取，后续阶段将接入规则审核、制度问答与工作流。
 
 ## 功能范围
 
@@ -18,7 +18,7 @@
 - 前端：Streamlit
 - 数据库：本地开发使用 SQLite；目标部署为 MySQL 8（Docker Compose）
 - 向量库：Chroma（嵌入式持久化）
-- LLM：OpenAI 兼容协议，统一封装在 `app/core/llm.py`；当前为 Mock 模式
+- LLM：OpenAI 兼容协议（支持 DeepSeek 等），统一封装在 `app/core/llm.py`；默认 Mock，可在 `.env` 切换真实模型
 - 文档解析：pdfplumber、PyMuPDF、python-docx、openpyxl、pandas
 - 编排：LangChain 用于 RAG 链路，LangGraph 用于审核状态机
 - 测试：pytest、httpx
@@ -85,22 +85,40 @@ $env:DATABASE_URL="mysql+pymysql://finance_app:change_me_local_only@127.0.0.1:33
 
 验证完成后关闭或重开终端即可恢复 `.env` 中的 SQLite 配置；不需要 MySQL 时执行 `docker compose down`（数据卷保留，加 `-v` 会删除数据）。
 
+## 阶段 3 LLM 结构化抽取接口
+
+- `POST /api/v1/documents/{document_id}/extract`：对已解析单据执行结构化字段抽取，支持 `invoice`、`expense_report`、`contract_payment` 三种类型
+- 单据未成功解析返回 409；单据类型不支持返回 400；LLM 调用或输出校验失败返回 502，并在单据记录中保留 `extraction_status=failed` 与错误信息
+- 抽取结果写入单据记录：`extraction_status`（`succeeded` / `failed`）、`extracted_fields`、`extraction_confidence`、`extraction_error`、`extraction_meta`（模型、尝试次数、Token、耗时、缺失字段、字段置信度与说明）
+- 使用 JSON Object 模式并经过 Pydantic 字段模型校验：金额/数量转 Decimal、日期统一为 ISO 格式、税率统一为百分比字符串；校验失败会带上错误提示重试 1 次；网络异常、限流与 5xx 按 `LLM_MAX_RETRIES` 自动重试
+
+接入真实模型（以 DeepSeek 为例，编辑本地 `.env`，密钥不要提交到仓库）：
+
+```dotenv
+LLM_PROVIDER=openai_compatible
+LLM_BASE_URL=https://api.deepseek.com
+LLM_API_KEY=sk-你的密钥
+LLM_MODEL=deepseek-chat
+```
+
+`LLM_PROVIDER=mock` 时仍可离线跑通抽取链路，但只返回空字段与 0 置信度；要获得真实抽取结果需配置 `openai_compatible` 模型。
+
 ## 目录结构
 
 ```text
 finance-audit/
 ├── app/
 │   ├── main.py            # FastAPI 应用入口
-│   ├── api/               # 路由（健康检查、单据上传与查询）
-│   ├── core/              # 配置、日志、LLM 客户端封装
+│   ├── api/               # 路由（健康检查、单据上传查询与抽取）
+│   ├── core/              # 配置、日志、LLM 客户端封装（Mock / OpenAI 兼容）
 │   ├── db/                # SQLAlchemy 引擎与会话
 │   ├── models/            # ORM 模型（Document）
-│   ├── schemas/           # Pydantic 模型
-│   ├── services/          # 业务服务（文件存储、文档解析、单据入库）
-│   ├── rules/             # 规则引擎
-│   ├── rag/               # 制度问答
-│   ├── workflow/          # 审核状态机
-│   └── prompts/           # 提示词模板
+│   ├── schemas/           # Pydantic 模型（单据响应、抽取字段校验）
+│   ├── services/          # 业务服务（文件存储、文档解析、单据入库、LLM 抽取）
+│   ├── rules/             # 规则引擎（阶段 4）
+│   ├── rag/               # 制度问答（阶段 5）
+│   ├── workflow/          # 审核状态机（阶段 6）
+│   └── prompts/           # 提示词模板（结构化抽取等）
 ├── migrations/            # Alembic 迁移脚本
 ├── ui/                    # Streamlit 页面
 ├── data/
@@ -127,7 +145,7 @@ finance-audit/
 - [x] 阶段 0 需求与设计定稿
 - [x] 阶段 1 环境与项目骨架
 - [x] 阶段 2 文档解析层
-- [ ] 阶段 3 LLM 结构化抽取
+- [x] 阶段 3 LLM 结构化抽取
 - [ ] 阶段 4 规则审核引擎
 - [ ] 阶段 5 制度 RAG 问答
 - [ ] 阶段 6 工作流与人工复核

@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict
 
 
 class DocumentRead(BaseModel):
-    """单据记录及解析结果。"""
+    """单据记录、解析结果与结构化抽取结果。"""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -22,5 +22,10 @@ class DocumentRead(BaseModel):
     status: str
     parse_result: dict[str, Any] | None = None
     parse_error: str | None = None
+    extraction_status: str | None = None
+    extracted_fields: dict[str, Any] | None = None
+    extraction_confidence: float | None = None
+    extraction_error: str | None = None
+    extraction_meta: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime

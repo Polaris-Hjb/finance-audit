@@ -26,3 +26,16 @@ def test_mock_llm_returns_structured_response() -> None:
     assert payload["mock"] is True
     assert payload["prompt_chars"] == 2
     assert response.is_mock is True
+
+
+def test_mock_llm_supports_json_extraction_mode() -> None:
+    response = MockLLMClient().chat(
+        [LLMMessage(role="user", content="请抽取字段")],
+        response_format={"type": "json_object"},
+    )
+    payload = json.loads(response.content)
+    assert payload["fields"] == {}
+    assert payload["confidence"] == 0.0
+    assert payload["missing_fields"] == []
+    assert "Mock" in payload["notes"][0]
+    assert response.is_mock is True
