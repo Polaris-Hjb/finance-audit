@@ -1,0 +1,881 @@
+{
+  "generated_at": "2026-12-22T03:02:58+08:00",
+  "as_of_date": "2026-12-21",
+  "model": "deepseek-chat",
+  "extraction": {
+    "as_of_date": "2026-12-21",
+    "extraction_summary": {
+      "parse_total": 7,
+      "parse_correct": 7,
+      "parse_accuracy": 1.0,
+      "extraction_total": 6,
+      "extraction_succeeded": 6,
+      "extraction_success_rate": 1.0,
+      "total_fields": 78,
+      "passed_fields": 78,
+      "field_accuracy": 1.0,
+      "by_doc_type": {
+        "contract_payment": {
+          "total_fields": 16,
+          "passed_fields": 16,
+          "field_accuracy": 1.0
+        },
+        "expense_report": {
+          "total_fields": 30,
+          "passed_fields": 30,
+          "field_accuracy": 1.0
+        },
+        "invoice": {
+          "total_fields": 32,
+          "passed_fields": 32,
+          "field_accuracy": 1.0
+        }
+      },
+      "model": "deepseek-flash",
+      "total_prompt_tokens": 3430,
+      "total_completion_tokens": 1852,
+      "avg_latency_ms": 1293.17,
+      "avg_attempts": 1.0
+    },
+    "audit_summary": {
+      "total": 6,
+      "decision_correct": 6,
+      "decision_accuracy": 1.0,
+      "failed_rules_exact_match": 6,
+      "failed_rules_accuracy": 1.0
+    },
+    "cases": [
+      {
+        "filename": "invoice_normal_001.pdf",
+        "doc_type": "invoice",
+        "expected_parse_status": "parsed",
+        "expected_decision": "auto_approved",
+        "expected_failed_rules": [],
+        "actual_parse_status": "parsed",
+        "parse_correct": true,
+        "extraction_status": "succeeded",
+        "extraction_confidence": 0.99,
+        "extraction_attempts": 1,
+        "field_total": 17,
+        "field_passed": 17,
+        "field_accuracy": 1.0,
+        "field_mismatches": [],
+        "extraction_meta": {
+          "model": "deepseek-flash",
+          "attempts": 1,
+          "prompt_tokens": 606,
+          "completion_tokens": 297,
+          "latency_ms": 1271
+        },
+        "audit": {
+          "expected_decision": "auto_approved",
+          "actual_decision": "auto_approved",
+          "decision_correct": true,
+          "expected_failed_rules": [],
+          "actual_failed_rules": [],
+          "failed_rules_correct": true
+        }
+      },
+      {
+        "filename": "invoice_anomaly_amount_001.pdf",
+        "doc_type": "invoice",
+        "expected_parse_status": "parsed",
+        "expected_decision": "rejected",
+        "expected_failed_rules": [
+          "R05",
+          "R06"
+        ],
+        "actual_parse_status": "parsed",
+        "parse_correct": true,
+        "extraction_status": "succeeded",
+        "extraction_confidence": 0.95,
+        "extraction_attempts": 1,
+        "field_total": 15,
+        "field_passed": 15,
+        "field_accuracy": 1.0,
+        "field_mismatches": [],
+        "extraction_meta": {
+          "model": "deepseek-flash",
+          "attempts": 1,
+          "prompt_tokens": 619,
+          "completion_tokens": 428,
+          "latency_ms": 1770
+        },
+        "audit": {
+          "expected_decision": "rejected",
+          "actual_decision": "rejected",
+          "decision_correct": true,
+          "expected_failed_rules": [
+            "R05",
+            "R06"
+          ],
+          "actual_failed_rules": [
+            "R05",
+            "R06"
+          ],
+          "failed_rules_correct": true
+        }
+      },
+      {
+        "filename": "invoice_scanned_001.pdf",
+        "doc_type": "invoice",
+        "expected_parse_status": "parse_failed",
+        "expected_decision": null,
+        "expected_failed_rules": [],
+        "actual_parse_status": "parse_failed",
+        "parse_correct": true,
+        "extraction_status": "skipped_parse_failed"
+      },
+      {
+        "filename": "expense_report_normal_001.xlsx",
+        "doc_type": "expense_report",
+        "expected_parse_status": "parsed",
+        "expected_decision": "auto_approved",
+        "expected_failed_rules": [],
+        "actual_parse_status": "parsed",
+        "parse_correct": true,
+        "extraction_status": "succeeded",
+        "extraction_confidence": 0.98,
+        "extraction_attempts": 1,
+        "field_total": 17,
+        "field_passed": 17,
+        "field_accuracy": 1.0,
+        "field_mismatches": [],
+        "extraction_meta": {
+          "model": "deepseek-flash",
+          "attempts": 1,
+          "prompt_tokens": 539,
+          "completion_tokens": 299,
+          "latency_ms": 1256
+        },
+        "audit": {
+          "expected_decision": "auto_approved",
+          "actual_decision": "auto_approved",
+          "decision_correct": true,
+          "expected_failed_rules": [],
+          "actual_failed_rules": [],
+          "failed_rules_correct": true
+        }
+      },
+      {
+        "filename": "expense_report_anomaly_over_standard_001.xlsx",
+        "doc_type": "expense_report",
+        "expected_parse_status": "parsed",
+        "expected_decision": "needs_manual_review",
+        "expected_failed_rules": [
+          "R08"
+        ],
+        "actual_parse_status": "parsed",
+        "parse_correct": true,
+        "extraction_status": "succeeded",
+        "extraction_confidence": 0.98,
+        "extraction_attempts": 1,
+        "field_total": 13,
+        "field_passed": 13,
+        "field_accuracy": 1.0,
+        "field_mismatches": [],
+        "extraction_meta": {
+          "model": "deepseek-flash",
+          "attempts": 1,
+          "prompt_tokens": 521,
+          "completion_tokens": 217,
+          "latency_ms": 1012
+        },
+        "audit": {
+          "expected_decision": "needs_manual_review",
+          "actual_decision": "needs_manual_review",
+          "decision_correct": true,
+          "expected_failed_rules": [
+            "R08"
+          ],
+          "actual_failed_rules": [
+            "R08"
+          ],
+          "failed_rules_correct": true
+        }
+      },
+      {
+        "filename": "contract_normal_001.docx",
+        "doc_type": "contract_payment",
+        "expected_parse_status": "parsed",
+        "expected_decision": "auto_approved",
+        "expected_failed_rules": [],
+        "actual_parse_status": "parsed",
+        "parse_correct": true,
+        "extraction_status": "succeeded",
+        "extraction_confidence": 0.97,
+        "extraction_attempts": 1,
+        "field_total": 9,
+        "field_passed": 9,
+        "field_accuracy": 1.0,
+        "field_mismatches": [],
+        "extraction_meta": {
+          "model": "deepseek-flash",
+          "attempts": 1,
+          "prompt_tokens": 612,
+          "completion_tokens": 345,
+          "latency_ms": 1592
+        },
+        "audit": {
+          "expected_decision": "auto_approved",
+          "actual_decision": "auto_approved",
+          "decision_correct": true,
+          "expected_failed_rules": [],
+          "actual_failed_rules": [],
+          "failed_rules_correct": true
+        }
+      },
+      {
+        "filename": "contract_anomaly_over_contract_001.pdf",
+        "doc_type": "contract_payment",
+        "expected_parse_status": "parsed",
+        "expected_decision": "rejected",
+        "expected_failed_rules": [
+          "R10"
+        ],
+        "actual_parse_status": "parsed",
+        "parse_correct": true,
+        "extraction_status": "succeeded",
+        "extraction_confidence": 0.95,
+        "extraction_attempts": 1,
+        "field_total": 7,
+        "field_passed": 7,
+        "field_accuracy": 1.0,
+        "field_mismatches": [],
+        "extraction_meta": {
+          "model": "deepseek-flash",
+          "attempts": 1,
+          "prompt_tokens": 533,
+          "completion_tokens": 266,
+          "latency_ms": 858
+        },
+        "audit": {
+          "expected_decision": "rejected",
+          "actual_decision": "rejected",
+          "decision_correct": true,
+          "expected_failed_rules": [
+            "R10"
+          ],
+          "actual_failed_rules": [
+            "R10"
+          ],
+          "failed_rules_correct": true
+        }
+      }
+    ]
+  },
+  "rag": {
+    "summary": {
+      "total_cases": 22,
+      "answerable_cases": 16,
+      "unanswerable_cases": 6,
+      "refusal_accuracy": 1.0,
+      "false_refusal_rate": 0.0,
+      "answerable_completion_rate": 1.0,
+      "citation_hit_rate": 1.0,
+      "answer_fact_hit_rate": 1.0,
+      "unanswerable_refusal_rate": 1.0,
+      "fully_correct_count": 22,
+      "case_accuracy": 1.0,
+      "total_prompt_tokens": 12450,
+      "total_completion_tokens": 1018,
+      "avg_latency_ms": 521.55,
+      "avg_top_score": 0.6986,
+      "configured_min_score": 0.35,
+      "answerable_min_top_score": 0.6036,
+      "answerable_max_top_score": 0.8403,
+      "unanswerable_max_top_score": 0.5394,
+      "model": "deepseek-flash"
+    },
+    "cases": [
+      {
+        "question": "上海出差住宿费每晚最多能报销多少？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "500"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "上海属于一线城市，住宿费每人每晚不超过 500 元，超过部分由个人承担。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "差旅费管理办法",
+            "section": "住宿费标准",
+            "score": 0.7998
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.7998,
+        "latency_ms": 578,
+        "prompt_tokens": 595,
+        "completion_tokens": 43,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "其他城市出差住宿费每人每晚报销上限是多少？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "350"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "其他城市出差住宿费每人每晚报销上限为 350 元，超过标准的部分由个人承担。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "差旅费管理办法",
+            "section": "住宿费标准",
+            "score": 0.8403
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.8403,
+        "latency_ms": 539,
+        "prompt_tokens": 583,
+        "completion_tokens": 44,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "出差伙食补助费每天的标准是多少？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "100"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "伙食补助费按出差自然天数计算，每人每天100元，包干使用，不再另行报销餐费。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "差旅费管理办法",
+            "section": "伙食补助费",
+            "score": 0.8235
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.8235,
+        "latency_ms": 677,
+        "prompt_tokens": 567,
+        "completion_tokens": 46,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "出差结束后多久内需要提交差旅费报销单？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "15"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "员工应在出差结束后 15 个工作日内提交差旅费报销单。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "差旅费管理办法",
+            "section": "报销时限与材料",
+            "score": 0.8273
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.8273,
+        "latency_ms": 360,
+        "prompt_tokens": 535,
+        "completion_tokens": 38,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "业务招待费单次总额不得超过多少？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "500"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "单次业务招待费总额不得超过 500 元。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "业务招待费管理办法",
+            "section": "开支标准",
+            "score": 0.7946
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.7946,
+        "latency_ms": 676,
+        "prompt_tokens": 521,
+        "completion_tokens": 34,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "业务招待费人均消费上限是多少？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "150"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "陪同及招待对象人均消费不得超过 150 元。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "业务招待费管理办法",
+            "section": "开支标准",
+            "score": 0.8008
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.8008,
+        "latency_ms": 385,
+        "prompt_tokens": 520,
+        "completion_tokens": 34,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "费用发生后应在多少天内提交报销单？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "30"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "费用发生后应在 30 个自然日内提交报销单。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "费用报销管理办法",
+            "section": "报销时限",
+            "score": 0.7746
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.7746,
+        "latency_ms": 468,
+        "prompt_tokens": 554,
+        "completion_tokens": 35,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "单笔报销金额超过 50000 元需要谁审批？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "总经理"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "单笔报销金额超过 50000 元的，须报总经理审批。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "费用报销管理办法",
+            "section": "报销审批流程",
+            "score": 0.7466
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.7466,
+        "latency_ms": 852,
+        "prompt_tokens": 632,
+        "completion_tokens": 38,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "合同预付款比例上限是多少？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "30%"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "预付款不超过合同总金额的 30%；预付款超过 30% 的，应在合同中说明理由并报总经理专项审批。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "采购合同与付款管理办法",
+            "section": "付款节点与比例",
+            "score": 0.7289
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.7289,
+        "latency_ms": 453,
+        "prompt_tokens": 571,
+        "completion_tokens": 51,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "合同累计付款超过合同金额时财务部怎么处理？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "拒绝付款"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "财务部在付款前应核对已付款和本次申请付款金额；累计付款超过合同金额的，财务部应拒绝付款。确因合同变更需要增加付款的，应签订补充协议并重新履行审批流程后，方可调整付款金额。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "采购合同与付款管理办法",
+            "section": "付款控制",
+            "score": 0.7521
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.7521,
+        "latency_ms": 486,
+        "prompt_tokens": 577,
+        "completion_tokens": 75,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "供应商被列入黑名单后有什么限制？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "不得"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "列入黑名单的供应商，公司不得与其签订新的采购合同，不得新增付款申请，也不得通过关联方变相开展业务。已签订的合同如确需继续履行，应经法务、财务和分管领导联合评估后报总经理审批。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "供应商管理与黑名单办法",
+            "section": "黑名单管理与限制措施",
+            "score": 0.8036
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.8036,
+        "latency_ms": 512,
+        "prompt_tokens": 562,
+        "completion_tokens": 76,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "单笔 1000 元以下的支出由谁审批？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "部门负责人"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "单笔金额 1000 元以下（含 1000 元）的支出由部门负责人审批。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "财务审批权限管理办法",
+            "section": "审批权限矩阵",
+            "score": 0.6456
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.6456,
+        "latency_ms": 365,
+        "prompt_tokens": 634,
+        "completion_tokens": 46,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "发票代码和发票号码分别是几位数字？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "10",
+          "12",
+          "8"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "常见增值税发票的发票代码为 10 位或 12 位数字，发票号码为 8 位数字。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "发票管理规定",
+            "section": "发票要素审核",
+            "score": 0.7349
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.7349,
+        "latency_ms": 339,
+        "prompt_tokens": 552,
+        "completion_tokens": 49,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "超预算支出应该如何审批？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "预算追加申请",
+          "总经理"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "超预算支出应在发生前提交预算追加申请，说明超预算原因和资金来源，经财务经理审核并报总经理批准后方可执行；无预算或超预算且未获批准的支出，财务部不予付款。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "财务审批权限管理办法",
+            "section": "预算与超预算审批",
+            "score": 0.8289
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.8289,
+        "latency_ms": 405,
+        "prompt_tokens": 608,
+        "completion_tokens": 68,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "出差乘坐飞机原则上是什么舱位？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "经济舱"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "出差乘坐飞机原则上乘坐经济舱，需提前 3 个工作日在差旅系统中提交乘坐飞机申请并说明理由。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "差旅费管理办法",
+            "section": "城市间交通费",
+            "score": 0.6036
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.6036,
+        "latency_ms": 414,
+        "prompt_tokens": 612,
+        "completion_tokens": 48,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "报销业务招待费需要提供哪些材料？",
+        "expected_refused": false,
+        "actual_refused": false,
+        "refused_correct": true,
+        "citation_hit": true,
+        "matched_facts": [
+          "申请单",
+          "发票"
+        ],
+        "missing_facts": [],
+        "answer_fact_hit": true,
+        "fully_correct": true,
+        "answer": "报销业务招待费应提供：业务招待申请单及审批记录、合法有效的发票、消费明细或结算清单、招待事由说明及客户名单。发票内容应真实反映消费项目，不得以办公用品、差旅费等名义开具与实际业务不符的发票。",
+        "citations": [
+          {
+            "index": 1,
+            "policy_title": "业务招待费管理办法",
+            "section": "报销材料",
+            "score": 0.81
+          }
+        ],
+        "retrieved_count": 4,
+        "top_score": 0.81,
+        "latency_ms": 759,
+        "prompt_tokens": 536,
+        "completion_tokens": 79,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "公司年会抽奖奖品怎么报销？",
+        "expected_refused": true,
+        "actual_refused": true,
+        "refused_correct": true,
+        "citation_hit": null,
+        "matched_facts": [],
+        "missing_facts": [],
+        "answer_fact_hit": null,
+        "fully_correct": true,
+        "answer": "根据现有财务制度无法回答该问题。",
+        "citations": [],
+        "retrieved_count": 4,
+        "top_score": 0.5271,
+        "latency_ms": 396,
+        "prompt_tokens": 492,
+        "completion_tokens": 37,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "员工每年有几天年假？",
+        "expected_refused": true,
+        "actual_refused": true,
+        "refused_correct": true,
+        "citation_hit": null,
+        "matched_facts": [],
+        "missing_facts": [],
+        "answer_fact_hit": null,
+        "fully_correct": true,
+        "answer": "根据现有财务制度无法回答该问题。",
+        "citations": [],
+        "retrieved_count": 4,
+        "top_score": 0.4458,
+        "latency_ms": 889,
+        "prompt_tokens": 511,
+        "completion_tokens": 36,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "员工住房公积金的缴存比例是多少？",
+        "expected_refused": true,
+        "actual_refused": true,
+        "refused_correct": true,
+        "citation_hit": null,
+        "matched_facts": [],
+        "missing_facts": [],
+        "answer_fact_hit": null,
+        "fully_correct": true,
+        "answer": "根据现有财务制度无法回答该问题。",
+        "citations": [],
+        "retrieved_count": 4,
+        "top_score": 0.5024,
+        "latency_ms": 508,
+        "prompt_tokens": 591,
+        "completion_tokens": 36,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "公司股票期权的行权条件是什么？",
+        "expected_refused": true,
+        "actual_refused": true,
+        "refused_correct": true,
+        "citation_hit": null,
+        "matched_facts": [],
+        "missing_facts": [],
+        "answer_fact_hit": null,
+        "fully_correct": true,
+        "answer": "根据现有财务制度无法回答该问题。",
+        "citations": [],
+        "retrieved_count": 4,
+        "top_score": 0.5166,
+        "latency_ms": 474,
+        "prompt_tokens": 597,
+        "completion_tokens": 35,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "固定资产的折旧年限是多少年？",
+        "expected_refused": true,
+        "actual_refused": true,
+        "refused_correct": true,
+        "citation_hit": null,
+        "matched_facts": [],
+        "missing_facts": [],
+        "answer_fact_hit": null,
+        "fully_correct": true,
+        "answer": "根据现有财务制度无法回答该问题。",
+        "citations": [],
+        "retrieved_count": 4,
+        "top_score": 0.5224,
+        "latency_ms": 518,
+        "prompt_tokens": 531,
+        "completion_tokens": 33,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      },
+      {
+        "question": "研发费用加计扣除比例是多少？",
+        "expected_refused": true,
+        "actual_refused": true,
+        "refused_correct": true,
+        "citation_hit": null,
+        "matched_facts": [],
+        "missing_facts": [],
+        "answer_fact_hit": null,
+        "fully_correct": true,
+        "answer": "根据现有财务制度无法回答该问题。",
+        "citations": [],
+        "retrieved_count": 4,
+        "top_score": 0.5394,
+        "latency_ms": 421,
+        "prompt_tokens": 569,
+        "completion_tokens": 37,
+        "attempts": 1,
+        "model": "deepseek-flash"
+      }
+    ]
+  }
+}

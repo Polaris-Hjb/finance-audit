@@ -2,7 +2,7 @@
 
 面向企业财务共享中心场景的求职作品集项目：对发票、报销单、合同/付款申请进行解析、LLM 结构化抽取、规则审核、人工复核，并提供带引用的财务制度 RAG 问答与基础数据看板。
 
-> 当前进度：阶段 7（Streamlit 页面与看板）。已支持单据上传解析、DeepSeek 字段抽取、配置化规则审核、制度 RAG 问答、LangGraph 自动工作流与人工复核，并提供完整 Streamlit 操作页面与数据看板。
+> 当前进度：阶段 8（评测与优化）。已支持单据上传解析、DeepSeek 字段抽取、配置化规则审核、制度 RAG 问答、LangGraph 自动工作流与人工复核、Streamlit 页面与数据看板，并完成抽取/规则/RAG 评测脚本与真实评测报告。
 
 ## 功能范围
 
@@ -175,6 +175,45 @@ LLM_MODEL=deepseek-chat
 - RAG 问答接口新增问答日志落库（`qa_logs` 表，迁移 `0005`），用于看板统计问答次数、拒答率、Token 与平均耗时
 - 页面通过 `API_BASE_URL` 环境变量连接后端，默认 `http://127.0.0.1:8000`
 
+## 阶段 8 评测与优化
+
+评测资产：
+
+- 抽取与规则标注：`data/eval/extraction_cases.json`（7 份合成样例：6 份可解析单据 + 1 份扫描件）
+- RAG 问答标注：`data/eval/rag_cases.json`（22 题：16 题可回答 + 6 题无依据）
+- 评测指标实现：`app/evaluation/metrics.py`
+- 评测脚本：`scripts/evaluate.py`
+- 评测报告：[data/eval/report.md](data/eval/report.md)、`data/eval/report.json`
+
+运行评测：
+
+```powershell
+.\.venv\Scripts\python.exe scripts/evaluate.py
+.\.venv\Scripts\python.exe scripts/evaluate.py --only extraction
+.\.venv\Scripts\python.exe scripts/evaluate.py --only rag
+```
+
+最近一次真实评测结果（`deepseek-chat`，温度 0，固定规则日期基准 `2026-12-21`）：
+
+| 评测项 | 结果 |
+|---|---|
+| 样例解析准确率 | 7/7（100%） |
+| LLM 字段抽取成功率 | 6/6（100%） |
+| 标注字段级准确率 | 78/78（100%） |
+| 审核结论准确率 | 6/6（100%） |
+| 命中规则集合完全一致 | 6/6（100%） |
+| RAG 用例综合正确率 | 22/22（100%） |
+| RAG 引用来源命中率 / 关键事实命中率 | 100% / 100% |
+| 无依据问题拒答率 / 误拒答率 | 100% / 0% |
+| 抽取平均耗时 / 平均尝试 | 1085.17 ms / 1.0 次 |
+| RAG 平均耗时 / 相似度分布 | 638.18 ms；可回答最低 0.6036，无依据最高 0.5394 |
+
+评测结论与优化说明：
+
+- 抽取、规则和 RAG 评测在合成样例上全部通过，未发现需要修改提示词或规则阈值的错误案例。
+- RAG 当前保持 `RAG_MIN_SCORE=0.35` 的召回优先阈值，并叠加 LLM“证据不足”判断两层拒答；评测集上可回答与无依据问题分数存在间隔，若将阈值提高到 0.55 可减少无依据问题的无效 LLM 调用，但当前样本有限，保留 0.35 并在 `.env` 中保持阈值可配置。
+- 评测样例与制度均为合成数据，当前抽取评测为开发/回归集而非独立留出集，指标用于验证链路与回归对比，不能等同于真实业务泛化能力；详细局限见评测报告。
+
 ## 目录结构
 
 ```text
@@ -190,6 +229,7 @@ finance-audit/
 │   ├── rules/             # 规则引擎（默认配置、10 条规则检查、中文大写金额解析）
 │   ├── rag/               # 制度问答（切分、本地嵌入、Chroma 向量库、问答服务）
 │   ├── workflow/          # LangGraph 审核工作流、状态转换、操作日志与人工复核服务
+│   ├── evaluation/        # 阶段 8 评测指标（字段对比、RAG 评测汇总）
 │   └── prompts/           # 提示词模板（结构化抽取、制度问答）
 ├── migrations/            # Alembic 迁移脚本
 ├── ui/                    # Streamlit 页面（app.py 入口、api_client、components、views/ 五个页面）
@@ -198,7 +238,7 @@ finance-audit/
 │   ├── policies/          # 合成财务制度 Markdown 文档
 │   ├── models/            # 嵌入模型缓存（被忽略）
 │   ├── chroma/            # Chroma 向量库（被忽略）
-│   └── eval/              # 标注与评测数据
+│   └── eval/              # 标注数据集与评测报告（extraction_cases/rag_cases/report）
 ├── scripts/               # 环境检查、样例生成、制度索引构建、评测脚本
 ├── tests/                 # pytest 测试
 ├── docker-compose.yml     # MySQL 8（阶段 9 扩展为全栈编排）
@@ -224,5 +264,5 @@ finance-audit/
 - [x] 阶段 5 制度 RAG 问答
 - [x] 阶段 6 工作流与人工复核
 - [x] 阶段 7 Streamlit 页面与看板
-- [ ] 阶段 8 评测与优化
+- [x] 阶段 8 评测与优化
 - [ ] 阶段 9 部署与文档

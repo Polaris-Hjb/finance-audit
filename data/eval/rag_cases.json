@@ -1,0 +1,137 @@
+[
+  {
+    "question": "上海出差住宿费每晚最多能报销多少？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "差旅费管理办法", "section": "住宿费标准"}],
+    "expected_facts": ["500"]
+  },
+  {
+    "question": "其他城市出差住宿费每人每晚报销上限是多少？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "差旅费管理办法", "section": "住宿费标准"}],
+    "expected_facts": ["350"]
+  },
+  {
+    "question": "出差伙食补助费每天的标准是多少？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "差旅费管理办法", "section": "伙食补助费"}],
+    "expected_facts": ["100"]
+  },
+  {
+    "question": "出差结束后多久内需要提交差旅费报销单？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "差旅费管理办法", "section": "报销时限与材料"}],
+    "expected_facts": ["15"]
+  },
+  {
+    "question": "业务招待费单次总额不得超过多少？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "业务招待费管理办法", "section": "开支标准"}],
+    "expected_facts": ["500"]
+  },
+  {
+    "question": "业务招待费人均消费上限是多少？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "业务招待费管理办法", "section": "开支标准"}],
+    "expected_facts": ["150"]
+  },
+  {
+    "question": "费用发生后应在多少天内提交报销单？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "费用报销管理办法", "section": "报销时限"}],
+    "expected_facts": ["30"]
+  },
+  {
+    "question": "单笔报销金额超过 50000 元需要谁审批？",
+    "expected_refused": false,
+    "expected_sources": [
+      {"policy_title": "费用报销管理办法", "section": "报销审批流程"},
+      {"policy_title": "财务审批权限管理办法", "section": "审批权限矩阵"}
+    ],
+    "expected_facts": ["总经理"]
+  },
+  {
+    "question": "合同预付款比例上限是多少？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "采购合同与付款管理办法", "section": "付款节点与比例"}],
+    "expected_facts": ["30%"]
+  },
+  {
+    "question": "合同累计付款超过合同金额时财务部怎么处理？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "采购合同与付款管理办法", "section": "付款控制"}],
+    "expected_facts": ["拒绝付款"]
+  },
+  {
+    "question": "供应商被列入黑名单后有什么限制？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "供应商管理与黑名单办法", "section": "黑名单管理与限制措施"}],
+    "expected_facts": ["不得"]
+  },
+  {
+    "question": "单笔 1000 元以下的支出由谁审批？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "财务审批权限管理办法", "section": "审批权限矩阵"}],
+    "expected_facts": ["部门负责人"]
+  },
+  {
+    "question": "发票代码和发票号码分别是几位数字？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "发票管理规定", "section": "发票要素审核"}],
+    "expected_facts": ["10", "12", "8"]
+  },
+  {
+    "question": "超预算支出应该如何审批？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "财务审批权限管理办法", "section": "预算与超预算审批"}],
+    "expected_facts": ["预算追加申请", "总经理"]
+  },
+  {
+    "question": "出差乘坐飞机原则上是什么舱位？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "差旅费管理办法", "section": "城市间交通费"}],
+    "expected_facts": ["经济舱"]
+  },
+  {
+    "question": "报销业务招待费需要提供哪些材料？",
+    "expected_refused": false,
+    "expected_sources": [{"policy_title": "业务招待费管理办法", "section": "报销材料"}],
+    "expected_facts": ["申请单", "发票"]
+  },
+  {
+    "question": "公司年会抽奖奖品怎么报销？",
+    "expected_refused": true,
+    "expected_sources": [],
+    "expected_facts": []
+  },
+  {
+    "question": "员工每年有几天年假？",
+    "expected_refused": true,
+    "expected_sources": [],
+    "expected_facts": []
+  },
+  {
+    "question": "员工住房公积金的缴存比例是多少？",
+    "expected_refused": true,
+    "expected_sources": [],
+    "expected_facts": []
+  },
+  {
+    "question": "公司股票期权的行权条件是什么？",
+    "expected_refused": true,
+    "expected_sources": [],
+    "expected_facts": []
+  },
+  {
+    "question": "固定资产的折旧年限是多少年？",
+    "expected_refused": true,
+    "expected_sources": [],
+    "expected_facts": []
+  },
+  {
+    "question": "研发费用加计扣除比例是多少？",
+    "expected_refused": true,
+    "expected_sources": [],
+    "expected_facts": []
+  }
+]

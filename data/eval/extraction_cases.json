@@ -1,0 +1,164 @@
+[
+  {
+    "filename": "invoice_normal_001.pdf",
+    "doc_type": "invoice",
+    "expected_parse_status": "parsed",
+    "expected_decision": "auto_approved",
+    "expected_failed_rules": [],
+    "expected_fields": {
+      "invoice_code": "031002400111",
+      "invoice_number": "25880001",
+      "invoice_date": "2026-11-18",
+      "buyer_name": "星河科技有限公司",
+      "buyer_tax_id": "91310000MA1TEST01X",
+      "seller_name": "沪上办公用品有限公司",
+      "seller_tax_id": "91310000MA1TEST02Y",
+      "amount_excluding_tax": "1000.0",
+      "tax_amount": "130.0",
+      "total_amount": "1130.0",
+      "total_amount_cn": "壹仟壹佰叁拾元整",
+      "items": [
+        {
+          "name": "办公耗材",
+          "quantity": "10",
+          "unit_price": "100.0",
+          "amount": "1000.0",
+          "tax_rate": "13%",
+          "tax_amount": "130.0"
+        }
+      ]
+    }
+  },
+  {
+    "filename": "invoice_anomaly_amount_001.pdf",
+    "doc_type": "invoice",
+    "expected_parse_status": "parsed",
+    "expected_decision": "rejected",
+    "expected_failed_rules": ["R05", "R06"],
+    "expected_fields": {
+      "invoice_code": "031002400111",
+      "invoice_number": "25880002",
+      "invoice_date": "2026-11-19",
+      "buyer_name": "星河科技有限公司",
+      "seller_name": "沪上办公用品有限公司",
+      "amount_excluding_tax": "1000.0",
+      "tax_amount": "130.0",
+      "total_amount": "1350.0",
+      "total_amount_cn": "壹仟壹佰叁拾元整",
+      "items": [
+        {
+          "name": "办公耗材",
+          "quantity": "10",
+          "unit_price": "100.0",
+          "amount": "1000.0",
+          "tax_rate": "13%",
+          "tax_amount": "130.0"
+        }
+      ]
+    }
+  },
+  {
+    "filename": "invoice_scanned_001.pdf",
+    "doc_type": "invoice",
+    "expected_parse_status": "parse_failed",
+    "expected_decision": null,
+    "expected_failed_rules": [],
+    "expected_fields": {}
+  },
+  {
+    "filename": "expense_report_normal_001.xlsx",
+    "doc_type": "expense_report",
+    "expected_parse_status": "parsed",
+    "expected_decision": "auto_approved",
+    "expected_failed_rules": [],
+    "expected_fields": {
+      "report_number": "BX-2026-0001",
+      "applicant": "张伟",
+      "department": "市场部",
+      "submit_date": "2026-11-18",
+      "total_amount": "886.5",
+      "items": [
+        {
+          "expense_type": "差旅住宿",
+          "occurred_date": "2026-11-05",
+          "amount": "480",
+          "invoice_number": "031002400111"
+        },
+        {
+          "expense_type": "市内交通",
+          "occurred_date": "2026-11-05",
+          "amount": "86.5",
+          "invoice_number": "031002400112"
+        },
+        {
+          "expense_type": "业务招待",
+          "occurred_date": "2026-11-06",
+          "amount": "320",
+          "invoice_number": "031002400113"
+        }
+      ]
+    }
+  },
+  {
+    "filename": "expense_report_anomaly_over_standard_001.xlsx",
+    "doc_type": "expense_report",
+    "expected_parse_status": "parsed",
+    "expected_decision": "needs_manual_review",
+    "expected_failed_rules": ["R08"],
+    "expected_fields": {
+      "report_number": "BX-2026-0002",
+      "applicant": "李娜",
+      "department": "销售部",
+      "submit_date": "2026-11-20",
+      "total_amount": "915",
+      "items": [
+        {
+          "expense_type": "差旅住宿",
+          "occurred_date": "2026-11-12",
+          "amount": "820",
+          "invoice_number": "031002400121"
+        },
+        {
+          "expense_type": "市内交通",
+          "occurred_date": "2026-11-12",
+          "amount": "95",
+          "invoice_number": "031002400122"
+        }
+      ]
+    }
+  },
+  {
+    "filename": "contract_normal_001.docx",
+    "doc_type": "contract_payment",
+    "expected_parse_status": "parsed",
+    "expected_decision": "auto_approved",
+    "expected_failed_rules": [],
+    "expected_fields": {
+      "contract_number": "HT-2026-0012",
+      "party_a": "星河科技有限公司",
+      "party_b": "沪上办公用品有限公司",
+      "contract_amount": "120000.0",
+      "contract_start_date": "2026-01-01",
+      "contract_end_date": "2026-12-31",
+      "paid_amount": null,
+      "current_payment_amount": "36000.0",
+      "cumulative_payment_amount": null
+    }
+  },
+  {
+    "filename": "contract_anomaly_over_contract_001.pdf",
+    "doc_type": "contract_payment",
+    "expected_parse_status": "parsed",
+    "expected_decision": "rejected",
+    "expected_failed_rules": ["R10"],
+    "expected_fields": {
+      "contract_number": "HT-2026-0012",
+      "party_a": "星河科技有限公司",
+      "party_b": "沪上办公用品有限公司",
+      "contract_amount": "120000.0",
+      "paid_amount": "72000.0",
+      "current_payment_amount": "63000.0",
+      "cumulative_payment_amount": "135000.0"
+    }
+  }
+]
