@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -11,7 +12,7 @@ from app.db.session import get_db
 from app.models.document import Document
 from app.models.rule import AuditResult
 from app.schemas.audit import AuditResultRead
-from app.schemas.document import DocumentRead
+from app.schemas.document import DocumentListRead, DocumentRead
 from app.services.audit import (
     AuditNotReadyError,
     UnsupportedAuditDocTypeError,
@@ -40,6 +41,34 @@ from app.workflow.service import (
 )
 
 router = APIRouter(prefix="/api/v1/documents", tags=["documents"])
+
+
+@router.get("", response_model=DocumentListRead, summary="分页查询单据列表")
+def list_documents(
+    workflow_status: str | None = Query(default=None, description="按工作流状态筛选"),
+    doc_type: str | None = Query(default=None, description="按单据类型筛选"),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+) -> DocumentListRead:
+    """按创建时间倒序返回单据摘要列表，支持工作流状态与单据类型筛选。"""
+    conditions = []
+    if workflow_status:
+        conditions.append(Document.workflow_status == workflow_status)
+    if doc_type:
+        conditions.append(Document.doc_type == doc_type)
+    total = int(
+        db.scalar(select(func.count()).select_from(Document).where(*conditions)) or 0
+    )
+    stmt = select(Document)
+    if conditions:
+        stmt = stmt.where(*conditions)
+    items = list(
+        db.execute(
+            stmt.order_by(Document.created_at.desc()).offset(offset).limit(limit)
+        ).scalars().all()
+    )
+    return DocumentListRead(total=total, limit=limit, offset=offset, items=items)
 
 
 @router.post("/upload", response_model=DocumentRead, status_code=status.HTTP_201_CREATED, summary="上传并解析单据")

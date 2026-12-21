@@ -7,6 +7,7 @@ from app.models.document import (
     WORKFLOW_STATUSES,
     Document,
 )
+from app.models.qa import QaLog
 from app.models.rule import AUDIT_DECISIONS, AuditResult, AuditRule
 from app.models.workflow import REVIEW_TASK_STATUSES, ManualReviewTask, WorkflowLog
 
@@ -21,5 +22,6 @@ __all__ = [
     "AuditRule",
     "Document",
     "ManualReviewTask",
+    "QaLog",
     "WorkflowLog",
 ]

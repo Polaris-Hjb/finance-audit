@@ -2,7 +2,7 @@
 
 面向企业财务共享中心场景的求职作品集项目：对发票、报销单、合同/付款申请进行解析、LLM 结构化抽取、规则审核、人工复核，并提供带引用的财务制度 RAG 问答与基础数据看板。
 
-> 当前进度：阶段 6（工作流与人工复核）。已支持单据上传解析、DeepSeek 字段抽取、配置化规则审核、制度 RAG 问答，以及基于 LangGraph 的自动审核工作流与人工复核。
+> 当前进度：阶段 7（Streamlit 页面与看板）。已支持单据上传解析、DeepSeek 字段抽取、配置化规则审核、制度 RAG 问答、LangGraph 自动工作流与人工复核，并提供完整 Streamlit 操作页面与数据看板。
 
 ## 功能范围
 
@@ -158,24 +158,41 @@ LLM_MODEL=deepseek-chat
 - 重新审核产生新结论时，旧的待复核任务会标记为 `cancelled` 并记录日志，再按新结论归档/驳回或创建新任务
 - 操作日志动作包括 `upload`、`parse_succeeded`、`parse_failed`、`extract_succeeded`、`extract_failed`、`auto_approved`、`manual_review_requested`、`review_task_created`、`manual_approved`、`manual_rejected`、`review_task_cancelled`
 
+## 阶段 7 Streamlit 页面与看板
+
+启动后端与页面后访问 <http://127.0.0.1:8501>，侧边栏包含五个页面：
+
+- **数据看板**：单据总数、已归档、待复核、驳回、问答次数与拒答率 KPI；单据工作流状态、审核结论分布、人工复核任务柱状图；LLM 抽取与 RAG 问答的耗时/Token/置信度指标；规则启停统计与最近单据列表
+- **单据上传**：上传 PDF/DOCX/XLSX、选择单据类型、查看解析文本与抽取结果，一键执行自动审核工作流
+- **单据管理**：按工作流状态、单据类型筛选与分页；查看单据抽取字段、审核结论及规则明细、工作流日志、解析原文；对可执行单据发起工作流、对待复核单据跳转复核
+- **人工复核**：按状态筛选复核任务；查看命中规则、抽取字段与解析原文；填写复核人与意见，执行“复核通过并归档”或“复核驳回”
+- **制度问答**：输入问题并选择检索片段数；展示回答、引用来源、相似度与耗时/Token 指标；支持重建制度向量索引
+
+为页面新增的后端能力：
+
+- `GET /api/v1/documents`：单据摘要分页列表，支持 `workflow_status`、`doc_type` 筛选与 `limit`/`offset` 分页
+- `GET /api/v1/dashboard/summary`：看板聚合统计接口
+- RAG 问答接口新增问答日志落库（`qa_logs` 表，迁移 `0005`），用于看板统计问答次数、拒答率、Token 与平均耗时
+- 页面通过 `API_BASE_URL` 环境变量连接后端，默认 `http://127.0.0.1:8000`
+
 ## 目录结构
 
 ```text
 finance-audit/
 ├── app/
 │   ├── main.py            # FastAPI 应用入口
-│   ├── api/               # 路由（健康检查、单据上传查询抽取审核、规则配置、RAG 问答、工作流与复核）
+│   ├── api/               # 路由（健康检查、单据列表上传查询抽取审核、规则配置、RAG 问答、工作流复核、看板）
 │   ├── core/              # 配置、日志、LLM 客户端封装（Mock / OpenAI 兼容）、JSON 解析工具
 │   ├── db/                # SQLAlchemy 引擎与会话
-│   ├── models/            # ORM 模型（Document、AuditRule、AuditResult、ManualReviewTask、WorkflowLog）
+│   ├── models/            # ORM 模型（Document、AuditRule、AuditResult、ManualReviewTask、WorkflowLog、QaLog）
 │   ├── schemas/           # Pydantic 模型（单据、抽取字段、审核结果、规则配置、RAG 问答、工作流与复核）
-│   ├── services/          # 业务服务（文件存储、解析、单据入库、LLM 抽取、审核）
+│   ├── services/          # 业务服务（文件存储、解析、单据入库、LLM 抽取、审核、看板统计）
 │   ├── rules/             # 规则引擎（默认配置、10 条规则检查、中文大写金额解析）
 │   ├── rag/               # 制度问答（切分、本地嵌入、Chroma 向量库、问答服务）
 │   ├── workflow/          # LangGraph 审核工作流、状态转换、操作日志与人工复核服务
 │   └── prompts/           # 提示词模板（结构化抽取、制度问答）
 ├── migrations/            # Alembic 迁移脚本
-├── ui/                    # Streamlit 页面
+├── ui/                    # Streamlit 页面（app.py 入口、api_client、components、views/ 五个页面）
 ├── data/
 │   ├── samples/           # 合成样例单据
 │   ├── policies/          # 合成财务制度 Markdown 文档
@@ -206,6 +223,6 @@ finance-audit/
 - [x] 阶段 4 规则审核引擎
 - [x] 阶段 5 制度 RAG 问答
 - [x] 阶段 6 工作流与人工复核
-- [ ] 阶段 7 Streamlit 页面与看板
+- [x] 阶段 7 Streamlit 页面与看板
 - [ ] 阶段 8 评测与优化
 - [ ] 阶段 9 部署与文档
