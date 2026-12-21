@@ -1,3 +1,10 @@
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: finance-audit-app:local
+  restart: unless-stopped
+
 services:
   mysql:
     image: mysql:8.0
@@ -21,6 +28,86 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+
+  api:
+    <<: *app
+    container_name: finance-audit-api
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    environment:
+      APP_NAME: ${APP_NAME:-finance-audit}
+      APP_ENV: ${APP_ENV:-dev}
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-finance_app}:${MYSQL_PASSWORD:-change_me_local_only}@mysql:3306/${MYSQL_DATABASE:-finance_audit}?charset=utf8mb4
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-60}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+      UPLOAD_DIR: ./data/uploads
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-zh-v1.5}
+      EMBEDDING_CACHE_DIR: ./data/models
+      CHROMA_PERSIST_DIR: ./data/chroma
+      POLICIES_DIR: ./data/policies
+      RAG_TOP_K: ${RAG_TOP_K:-4}
+      RAG_MIN_SCORE: ${RAG_MIN_SCORE:-0.35}
+      HF_ENDPOINT: ${HF_ENDPOINT:-https://hf-mirror.com}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./data/uploads:/app/data/uploads
+      - ./data/models:/app/data/models
+      - ./data/chroma:/app/data/chroma
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  ui:
+    <<: *app
+    container_name: finance-audit-ui
+    command:
+      [
+        "streamlit",
+        "run",
+        "ui/app.py",
+        "--server.address=0.0.0.0",
+        "--server.port=8501",
+        "--server.headless=true",
+        "--browser.gatherUsageStats=false",
+      ]
+    environment:
+      API_BASE_URL: http://api:8000
+    ports:
+      - "${UI_PORT:-8501}:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
 
 volumes:
   mysql_data:

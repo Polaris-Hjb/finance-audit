@@ -2,7 +2,7 @@
 
 面向企业财务共享中心场景的求职作品集项目：对发票、报销单、合同/付款申请进行解析、LLM 结构化抽取、规则审核、人工复核，并提供带引用的财务制度 RAG 问答与基础数据看板。
 
-> 当前进度：阶段 8（评测与优化）。已支持单据上传解析、DeepSeek 字段抽取、配置化规则审核、制度 RAG 问答、LangGraph 自动工作流与人工复核、Streamlit 页面与数据看板，并完成抽取/规则/RAG 评测脚本与真实评测报告。
+> 当前进度：阶段 9（部署与文档）。项目核心功能、Streamlit 页面与看板、真实评测、Docker Compose 全栈编排、数据库迁移与文档均已完成。页面视觉美化留作最后独立收尾迭代。
 
 ## 功能范围
 
@@ -28,9 +28,66 @@
 
 - Python 3.11（本机通过 `py -3.11` 调用；不替换系统默认 Python）
 - Git
-- Docker Desktop（阶段 9 部署验收需要；阶段 1~8 可使用 SQLite 本地开发）
+- Docker Desktop（全栈部署与验收使用；本地开发也可直接用 SQLite）
 
-## 快速开始
+## 系统架构
+
+```mermaid
+flowchart LR
+    U[用户浏览器] --> UI[Streamlit 页面 :8501]
+    UI -->|HTTP API_BASE_URL| API[FastAPI 后端 :8000]
+    API --> DB[(MySQL 8 / 本地 SQLite)]
+    API --> FS[本地上传目录 data/uploads]
+    API --> PARSE[文档解析<br/>PDF / DOCX / XLSX]
+    API --> LLM[LLMClient<br/>Mock / DeepSeek OpenAI 兼容]
+    API --> RULES[规则引擎<br/>10 条配置化审核规则]
+    API --> WF[LangGraph 工作流<br/>抽取→审核→归档/复核/驳回]
+    WF --> REVIEW[人工复核任务与操作日志]
+    API --> RAG[制度 RAG 问答]
+    RAG --> EMB[fastembed<br/>bge-small-zh-v1.5]
+    RAG --> CHROMA[(Chroma 向量库 data/chroma)]
+    CHROMA --- POL[data/policies 合成财务制度]
+```
+
+## 一键启动（Docker Compose 全栈）
+
+需要本机已启动 Docker Desktop。首次使用先准备本地配置并填写 DeepSeek Key（不提交到仓库；如果不填则使用 Mock LLM 离线运行）：
+
+```powershell
+Copy-Item .env.example .env
+# 编辑 .env：LLM_PROVIDER=openai_compatible、LLM_BASE_URL=https://api.deepseek.com、LLM_API_KEY=...、LLM_MODEL=deepseek-chat
+```
+
+启动全栈：
+
+```powershell
+docker compose up -d --build
+docker compose ps
+```
+
+启动完成后访问：
+
+- Streamlit 页面：<http://127.0.0.1:8501>
+- 后端健康检查：<http://127.0.0.1:8000/health>
+- 后端接口文档：<http://127.0.0.1:8000/docs>
+
+编排说明：
+
+- `mysql`：MySQL 8 服务，带健康检查与 `mysql_data` 持久化卷
+- `api`：与 `ui` 共用同一应用镜像；启动时自动执行 `alembic upgrade head`，再启动 Uvicorn；等待 MySQL 健康后启动
+- `ui`：启动 Streamlit，通过容器网络 `http://api:8000` 访问后端；等待 API 健康后启动
+- 数据持久化：`./data/uploads`、`./data/models`、`./data/chroma` 通过 bind mount 挂载到容器；首次构建/启动如本地没有嵌入模型，会使用 `HF_ENDPOINT` 镜像下载到 `data/models`；制度向量库为空时首次问答会自动重建索引
+- `.env` 中的 LLM 与端口配置会传入 `api` 容器；`.env`、本地数据库、上传文件、模型与向量库均在 `.dockerignore` / `.gitignore` 中排除
+
+常用命令：
+
+```powershell
+docker compose logs -f api
+docker compose down
+docker compose down -v   # 同时清空 MySQL 数据卷和文档数据（谨慎使用）
+```
+
+## 本地开发运行
 
 ```powershell
 # 1. 创建虚拟环境并安装依赖
@@ -241,7 +298,9 @@ finance-audit/
 │   └── eval/              # 标注数据集与评测报告（extraction_cases/rag_cases/report）
 ├── scripts/               # 环境检查、样例生成、制度索引构建、评测脚本
 ├── tests/                 # pytest 测试
-├── docker-compose.yml     # MySQL 8（阶段 9 扩展为全栈编排）
+├── Dockerfile             # 后端与 Streamlit 共用应用镜像
+├── .dockerignore          # 构建上下文排除项（密钥、缓存、运行时数据）
+├── docker-compose.yml     # 全栈编排（MySQL + FastAPI + Streamlit）
 ├── alembic.ini
 ├── requirements.txt
 ├── .env.example
@@ -254,6 +313,15 @@ finance-audit/
 - 不使用真实企业财务数据，样例单据与制度文档全部合成或脱敏
 - 上传文件、本地数据库、向量库、模型缓存均位于运行时目录并被忽略
 
+## 已知限制
+
+- 当前是面向企业财务共享中心场景的求职作品集项目，仅使用合成单据与合成制度，不代表真实生产业务数据分布
+- 不做 OCR，扫描件 PDF 会被识别并标记为 `parse_failed`，不会自动识别图片文字
+- 不做真实发票查验、ERP 对接、登录与权限、多租户和计费；如需公网部署，需额外增加访问控制、限流与独立 API Key 预算限制
+- 制度问答为单轮检索问答并带引用/拒答，不是多轮对话助手，也不是全文搜索引擎
+- 评测基于小规模合成开发集，指标用于回归验证与效果展示，不等同于真实业务泛化能力证明
+- 当前 Streamlit 页面以功能完整为主，视觉样式尚未做最终统一美化，留作最后收尾迭代
+
 ## 阶段进度
 
 - [x] 阶段 0 需求与设计定稿
@@ -265,4 +333,4 @@ finance-audit/
 - [x] 阶段 6 工作流与人工复核
 - [x] 阶段 7 Streamlit 页面与看板
 - [x] 阶段 8 评测与优化
-- [ ] 阶段 9 部署与文档
+- [x] 阶段 9 部署与文档
