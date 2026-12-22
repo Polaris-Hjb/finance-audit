@@ -62,6 +62,8 @@ def _render_current_document(document_id: str) -> None:
         )
         if document["status"] == "parse_failed":
             st.error(document.get("parse_error") or "单据解析失败")
+        if document["doc_type"] == "unknown":
+            st.warning("未能根据文件名自动识别单据类型，请在上方“单据类型”中选择具体类型后重新上传。")
 
         action_cols = st.columns([1, 1, 3])
         if document["workflow_status"] in RUNNABLE_WORKFLOW_STATUSES:
@@ -83,6 +85,7 @@ def _render_current_document(document_id: str) -> None:
                         )
                         st.rerun()
         if action_cols[1].button("查看单据详情", key=f"view_detail_upload_{document_id}"):
+            st.session_state["_pending_doc_selected_id"] = document_id
             navigate_to("单据管理")
 
         if document.get("parse_result"):
@@ -139,7 +142,7 @@ def render() -> None:
                 except ApiError as exc:
                     st.error(f"上传失败：{exc}")
                 else:
-                    st.session_state["last_document_id"] = document["id"]
+                    st.session_state["uploaded_document_id"] = document["id"]
                     set_flash(
                         "success",
                         f"上传并解析成功：{document['original_filename']}"
@@ -147,7 +150,7 @@ def render() -> None:
                     )
                     st.rerun()
 
-    document_id = st.session_state.get("last_document_id")
+    document_id = st.session_state.get("uploaded_document_id")
     if document_id:
         _render_current_document(document_id)
     else:

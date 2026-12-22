@@ -58,7 +58,6 @@ REVIEW_COLORS = {
 }
 
 
-@st.cache_data(ttl=8, show_spinner=False)
 def _load_summary() -> dict:
     return get_dashboard_summary()
 
@@ -93,7 +92,6 @@ def render() -> None:
         )
     with header_cols[1]:
         if st.button("刷新数据", key="dashboard_refresh", use_container_width=True):
-            _load_summary.clear()
             set_flash("success", "看板数据已刷新")
             st.rerun()
 

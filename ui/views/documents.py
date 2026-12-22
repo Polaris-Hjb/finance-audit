@@ -31,9 +31,23 @@ from components import (
 
 WORKFLOW_FILTER_OPTIONS = {"全部状态": None, **{label(WORKFLOW_LABELS, key): key for key in WORKFLOW_LABELS}}
 DOC_TYPE_FILTER_OPTIONS = {"全部类型": None, **{label(DOC_TYPE_LABELS, key): key for key in DOC_TYPE_LABELS}}
+SELECTED_DOCUMENT_KEY = "doc_selected_id"
+
+
+def _reset_document_page() -> None:
+    """筛选条件或每页条数变化后回到第 1 页。"""
+    st.session_state["doc_page_number"] = 1
 
 
 def render() -> None:
+    pending_selected_id = st.session_state.pop("_pending_doc_selected_id", None)
+    if pending_selected_id:
+        # 从其他页面跳转定位指定单据时，先恢复默认筛选与第 1 页
+        st.session_state["doc_filter_status"] = "全部状态"
+        st.session_state["doc_filter_type"] = "全部类型"
+        st.session_state["doc_page_number"] = 1
+        st.session_state[SELECTED_DOCUMENT_KEY] = pending_selected_id
+
     render_page_header(
         "单据列表与详情",
         "按工作流状态与单据类型筛选单据，查看抽取字段、规则审核明细、工作流日志与解析原文。",
@@ -41,13 +55,25 @@ def render() -> None:
     with st.container(border=True):
         filter_cols = st.columns([2, 2, 1, 1, 1], vertical_alignment="bottom")
         status_label = filter_cols[0].selectbox(
-            "工作流状态", list(WORKFLOW_FILTER_OPTIONS.keys()), key="doc_filter_status"
+            "工作流状态",
+            list(WORKFLOW_FILTER_OPTIONS.keys()),
+            key="doc_filter_status",
+            on_change=_reset_document_page,
         )
         type_label = filter_cols[1].selectbox(
-            "单据类型", list(DOC_TYPE_FILTER_OPTIONS.keys()), key="doc_filter_type"
+            "单据类型",
+            list(DOC_TYPE_FILTER_OPTIONS.keys()),
+            key="doc_filter_type",
+            on_change=_reset_document_page,
         )
-        page_size = filter_cols[2].selectbox("每页条数", [10, 20, 50], index=1, key="doc_filter_limit")
-        page_number = filter_cols[3].number_input("页码", min_value=1, value=1, step=1, key="doc_page_number")
+        page_size = filter_cols[2].selectbox(
+            "每页条数",
+            [10, 20, 50],
+            index=1,
+            key="doc_filter_limit",
+            on_change=_reset_document_page,
+        )
+        page_number = filter_cols[3].number_input("页码", min_value=1, step=1, key="doc_page_number")
         if filter_cols[4].button("刷新列表", key="doc_refresh", use_container_width=True):
             st.rerun()
 
@@ -65,7 +91,15 @@ def render() -> None:
 
         st.caption(f"共 {data['total']} 条单据，当前第 {int(page_number)} 页。")
         if not data["items"]:
-            st.info("当前筛选条件下没有单据，请调整筛选条件或前往“单据上传”页面。")
+            if data["total"] > 0 and int(page_number) > 1:
+                total_pages = max(1, (int(data["total"]) + int(page_size) - 1) // int(page_size))
+                st.warning(
+                    f"当前第 {int(page_number)} 页没有数据：筛选结果共 {data['total']} 条，"
+                    f"共 {total_pages} 页。"
+                )
+                st.button("回到第 1 页", key="doc_back_first_page", on_click=_reset_document_page)
+            else:
+                st.info("当前筛选条件下没有单据，请调整筛选条件或前往“单据上传”页面。")
             return
 
         options = [item["id"] for item in data["items"]]
@@ -76,15 +110,14 @@ def render() -> None:
             )
             for item in data["items"]
         }
-        last_document_id = st.session_state.get("last_document_id")
-        default_index = options.index(last_document_id) if last_document_id in options else 0
+        if st.session_state.get(SELECTED_DOCUMENT_KEY) not in options:
+            st.session_state[SELECTED_DOCUMENT_KEY] = options[0]
         selected_id = st.selectbox(
             "选择单据查看详情",
             options,
-            index=default_index,
+            key=SELECTED_DOCUMENT_KEY,
             format_func=lambda document_id: option_labels[document_id],
         )
-    st.session_state["last_document_id"] = selected_id
 
     try:
         document = get_document(selected_id)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import streamlit as st
@@ -679,9 +680,17 @@ def label(mapping: dict[str, str], value: str | None) -> str:
 
 
 def format_datetime(value: str | None) -> str:
+    """接口时间统一按 UTC 返回，展示时转换为北京时间（UTC+8）。"""
     if not value:
         return "-"
-    return str(value).replace("T", " ").replace("+00:00", "")[:19]
+    text = str(value).strip()
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return text.replace("T", " ").replace("+00:00", "")[:19]
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")
 
 
 def set_flash(level: str, message: str) -> None:
