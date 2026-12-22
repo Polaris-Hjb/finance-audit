@@ -177,3 +177,27 @@ def test_dashboard_summary_aggregates_documents_workflow_and_rag(api_client, tmp
     assert body["rag"]["avg_top_score"] is not None
 
     assert body["rules"] == {"total": 10, "enabled": 10, "disabled": 0}
+
+
+def test_dashboard_audit_distribution_uses_latest_result_per_document(api_client) -> None:
+    fake_llm = FakeExtractionLLM(invoice_normal_fields())
+    app.dependency_overrides[get_llm_client] = lambda: fake_llm
+    upload = api_client.post(
+        "/api/v1/documents/upload",
+        files={"file": ("发票_normal.pdf", make_pdf_bytes(), "application/pdf")},
+    )
+    assert upload.status_code == 201
+    document_id = upload.json()["id"]
+    assert api_client.post(f"/api/v1/documents/{document_id}/workflow/run").status_code == 200
+
+    # 同一张单据再次审核会产生新的 audit_results 记录，但看板审核分布只应统计最新一次
+    second_audit = api_client.post(f"/api/v1/documents/{document_id}/audit")
+    assert second_audit.status_code == 200
+    assert second_audit.json()["decision"] == "auto_approved"
+
+    summary = api_client.get("/api/v1/dashboard/summary").json()
+    assert summary["documents"]["total"] == 1
+    assert summary["audit"]["total"] == 1
+    assert summary["audit"]["auto_approved"] == 1
+    assert summary["audit"]["needs_manual_review"] == 0
+    assert summary["audit"]["rejected"] == 0

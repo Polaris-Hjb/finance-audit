@@ -65,8 +65,25 @@ def get_dashboard_summary(db: Session) -> DashboardSummaryRead:
             if latency is not None:
                 extraction_latencies.append(float(latency))
 
+    # 审核结论分布按每张单据最新一次审核结果统计，避免重新审核造成重复计数
+    ranked_audits = select(
+        AuditResult.document_id.label("document_id"),
+        AuditResult.decision.label("decision"),
+        func.row_number()
+        .over(
+            partition_by=AuditResult.document_id,
+            order_by=(AuditResult.created_at.desc(), AuditResult.id.desc()),
+        )
+        .label("row_number"),
+    ).subquery()
     decision_counts: Counter[str] = Counter(
-        dict(db.execute(select(AuditResult.decision, func.count()).group_by(AuditResult.decision)).all())
+        dict(
+            db.execute(
+                select(ranked_audits.c.decision, func.count())
+                .where(ranked_audits.c.row_number == 1)
+                .group_by(ranked_audits.c.decision)
+            ).all()
+        )
     )
     review_counts: Counter[str] = Counter(
         dict(

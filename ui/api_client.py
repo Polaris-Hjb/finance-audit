@@ -19,6 +19,36 @@ class ApiError(Exception):
         self.status_code = status_code
 
 
+LOCATION_LABELS = {
+    "file": "文件",
+    "question": "问题",
+    "doc_type": "单据类型",
+    "top_k": "检索片段数量",
+    "action": "操作",
+    "reviewer": "复核人",
+    "comment": "意见",
+    "workflow_status": "工作流状态",
+}
+
+
+def _translate_validation_error(item: dict[str, Any]) -> str:
+    location_parts = [
+        LOCATION_LABELS.get(str(part), str(part))
+        for part in item.get("loc", [])
+        if part != "body"
+    ]
+    field_name = location_parts[-1] if location_parts else "参数"
+    message = str(item.get("msg") or "")
+    lowered = message.lower()
+    if "field required" in lowered or "at least 1 character" in lowered:
+        return f"{field_name}不能为空"
+    if "string should match pattern" in lowered:
+        return f"{field_name}格式不正确"
+    if "input should be" in lowered or "should be a valid" in lowered:
+        return f"{field_name}取值不在允许范围内"
+    return f"{field_name}填写有误"
+
+
 def _format_error_detail(response: httpx.Response) -> str:
     try:
         payload = response.json()
@@ -31,9 +61,7 @@ def _format_error_detail(response: httpx.Response) -> str:
         parts: list[str] = []
         for item in detail:
             if isinstance(item, dict):
-                location = ".".join(str(part) for part in item.get("loc", []) if part != "body")
-                message = str(item.get("msg") or "")
-                parts.append(f"{location}: {message}" if location else message)
+                parts.append(_translate_validation_error(item))
             else:
                 parts.append(str(item))
         return "；".join(parts) or f"HTTP {response.status_code}"
@@ -157,3 +185,7 @@ def ask_rag(question: str, top_k: int | None = None) -> dict[str, Any]:
 
 def get_dashboard_summary() -> dict[str, Any]:
     return request("GET", "/api/v1/dashboard/summary")
+
+
+def list_rules() -> list[dict[str, Any]]:
+    return request("GET", "/api/v1/rules")

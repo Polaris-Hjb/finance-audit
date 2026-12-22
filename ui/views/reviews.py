@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import html
+
 import streamlit as st
 
 from api_client import ApiError, decide_review_task, get_document, get_review_task, list_review_tasks
@@ -13,7 +15,10 @@ from components import (
     label,
     render_extraction_fields,
     render_failed_rules,
+    render_meta_grid,
+    render_page_header,
     render_rule_table,
+    review_pill,
     set_flash,
 )
 
@@ -21,17 +26,20 @@ STATUS_FILTER_OPTIONS = ["pending", "approved", "rejected", "cancelled"]
 
 
 def render() -> None:
-    st.subheader("人工复核")
-    st.caption("处理规则审核转人工的单据：查看抽取字段与命中规则，选择复核通过并归档或复核驳回。")
-    filter_cols = st.columns([2, 1, 4])
-    status_filter = filter_cols[0].selectbox(
-        "复核任务状态",
-        STATUS_FILTER_OPTIONS,
-        format_func=lambda value: label(REVIEW_STATUS_LABELS, value),
-        key="review_status_filter",
+    render_page_header(
+        "人工复核",
+        "处理规则审核转人工的单据：查看抽取字段与命中规则，选择复核通过并归档或复核驳回。",
     )
-    if filter_cols[1].button("刷新列表", key="review_refresh"):
-        st.rerun()
+    with st.container(border=True):
+        filter_cols = st.columns([2, 1, 3], vertical_alignment="bottom")
+        status_filter = filter_cols[0].selectbox(
+            "复核任务状态",
+            STATUS_FILTER_OPTIONS,
+            format_func=lambda value: label(REVIEW_STATUS_LABELS, value),
+            key="review_status_filter",
+        )
+        if filter_cols[1].button("刷新列表", key="review_refresh", use_container_width=True):
+            st.rerun()
 
     try:
         tasks = list_review_tasks(status=status_filter, limit=50)
@@ -54,23 +62,31 @@ def render() -> None:
 
         audit_result = task.get("audit_result") or {}
         with st.container(border=True):
-            header_cols = st.columns([3, 2, 2, 2])
-            header_cols[0].markdown(f"**{document['original_filename']}**")
-            header_cols[1].caption(f"单据类型：{label(DOC_TYPE_LABELS, document['doc_type'])}")
-            header_cols[2].caption(f"任务状态：{label(REVIEW_STATUS_LABELS, task['status'])}")
-            header_cols[3].caption(f"创建时间：{format_datetime(task['created_at'])}")
-            confidence = document.get("extraction_confidence")
             st.markdown(
-                f"审核结论：**{label(DECISION_LABELS, audit_result.get('decision'))}**｜"
-                f"抽取置信度：{f'{confidence:.2f}' if confidence is not None else '-'}｜"
-                f"任务编号：{task_id[:8]}"
+                f'<div class="detail-header">'
+                f'<div class="detail-title">{html.escape(document["original_filename"])}</div>'
+                f'<div class="detail-pills">{review_pill(task["status"])}</div>'
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+            info_cols = st.columns(3)
+            info_cols[0].metric("单据类型", label(DOC_TYPE_LABELS, document["doc_type"]))
+            info_cols[1].metric("审核结论", label(DECISION_LABELS, audit_result.get("decision")))
+            confidence = document.get("extraction_confidence")
+            info_cols[2].metric("抽取置信度", f"{confidence:.2f}" if confidence is not None else "-")
+            render_meta_grid(
+                [
+                    ("任务创建时间", format_datetime(task["created_at"])),
+                    ("完成时间", format_datetime(task.get("completed_at"))),
+                    ("任务编号", task_id),
+                ]
             )
             render_failed_rules(audit_result.get("rule_results"))
             with st.expander(
                 "查看抽取字段、解析文本与全部规则结果",
                 expanded=task["status"] == "pending",
             ):
-                render_extraction_fields(document.get("extracted_fields"))
+                render_extraction_fields(document.get("extracted_fields"), document.get("doc_type"))
                 parse_text = (document.get("parse_result") or {}).get("text") or ""
                 if parse_text:
                     st.text_area(
@@ -126,6 +142,5 @@ def render() -> None:
             else:
                 st.caption(
                     f"复核人：{task.get('reviewer') or '-'}｜"
-                    f"完成时间：{format_datetime(task.get('completed_at'))}｜"
                     f"复核意见：{task.get('comment') or '-'}"
                 )
