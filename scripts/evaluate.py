@@ -322,7 +322,7 @@ def _format_percentage(value: float | None) -> str:
 
 
 def build_markdown_report(report: dict[str, Any]) -> str:
-    """生成便于 README 与作品集展示的 Markdown 评测报告。"""
+    """生成便于 README 展示与复现实验结果的 Markdown 评测报告。"""
     lines: list[str] = [
         "# 阶段 8 评测报告",
         "",
@@ -450,6 +450,15 @@ def build_markdown_report(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _display_path(path: Path) -> str:
+    """将输出路径格式化为相对项目根目录的路径；外部路径保持绝对路径。"""
+    resolved = path.resolve()
+    try:
+        return str(resolved.relative_to(BASE_DIR.resolve()))
+    except ValueError:
+        return str(resolved)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="阶段 8 评测：抽取/规则审核与制度 RAG")
     parser.add_argument("--only", choices=["all", "extraction", "rag"], default="all")
@@ -510,7 +519,10 @@ def main(argv: list[str] | None = None) -> int:
                 summary["unanswerable_refusal_rate"],
             )
         )
-    print(f"[OK] 评测完成，用时 {elapsed} 秒；JSON: {out_json.relative_to(BASE_DIR)}；Markdown: {out_md.relative_to(BASE_DIR)}")
+    print(
+        f"[OK] 评测完成，用时 {elapsed} 秒；"
+        f"JSON: {_display_path(out_json)}；Markdown: {_display_path(out_md)}"
+    )
     return 0
 
 
